@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -97,6 +97,24 @@ test('the IDE pulls its tickets, and its events move them along and spend the bu
 	assert.equal(before.remaining, 1);
 	assert.equal(after.spentHours, 8);
 	assert.equal((await call('POST', '/api/events', { kind: 'start' })).json.accepted, 0, 'events without an engineer are dropped');
+});
+
+test('a manager sets the learning rate on any ticket and the IDE checkout sees it', async () => {
+	const repo = mkdtempSync(join(tmpdir(), 'pace-'));
+	const { call } = client({ repoPath: repo });
+	const created = await call('POST', '/api/tickets', { id: 'TICKET-401', title: 'Pagination', assignee: 'Ravi Kumar', files: ['shopcore/catalog/pagination.py'] });
+	assert.equal(created.status, 200);
+	assert.equal(created.json.ticket.id, 'TICKET-401');
+	const slow = await call('PUT', '/api/pace/TICKET-401', { pace: 'slow' });
+	assert.equal(slow.json.pace, 'slow');
+	assert.equal(slow.json.rate, 0.4);
+	const file = JSON.parse(readFileSync(join(repo, '.lumi/pace.json'), 'utf8'));
+	assert.equal(file['TICKET-401'].pace, 'slow');
+	const fast = await call('PUT', '/api/pace/TICKET-401', { rate: 1.8 });
+	assert.equal(fast.json.pace, 'fast');
+	assert.equal((await call('GET', '/api/pace/TICKET-401')).json.rate, 1.8);
+	assert.equal((await call('GET', '/api/pace/TICKET-999')).json.pace, 'steady');
+	assert.equal((await call('PUT', `/api/pace/${'A'.repeat(65)}`, { pace: 'fast' })).status, 400);
 });
 
 test('seeded team can be switched off to show live data only', async () => {

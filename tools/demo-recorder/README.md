@@ -24,3 +24,14 @@ python3 -I assemble.py <outDir> <video.mp4>
 - `KEEP_FRAMES=1` makes `assemble.py` keep the frames, so a segment can be cut again with other trimming values.
 - "Lumi Coach: Reset Demo State" asks for confirmation. Add `"window.dialogStyle": "custom"` to the launched profile's `User/settings.json` first: the default dialog is a native one the script cannot see or click, so nothing would be reset.
 - `node record_demo.mjs <cdpPort> <outDir> offline checks` is not part of the video. It resets the demo state and logs the level of TICKET-401 after each changed condition (budget cut to 16 hours, 1.5 days of slack, two failed runs, a passing run, defer): the numbers on the deck's trade-off slide.
+
+## Stakeholder cut (dashboard + learning rate, under 6 minutes)
+
+`record_full.mjs` records the same three tickets, and also the manager dashboard. The team server must be running (`npm start` in `team-server`) with `TEAM_REPO` pointed at the demo checkout. The lead opens any ticket and sets a learning rate; Lumi keeps the level and teaches one idea at a time, or the whole step.
+
+```bash
+DEMO=<demo checkout> node record_full.mjs <cdpPort> <outDir> live
+DEMO_TIGHT=1 python3 -I assemble.py <outDir> <video.mp4>
+```
+
+Scenes, in order: `org` (the dashboard), `intro`, `hotfix`, `cache`, `teach` (slow), `pace` (the lead turns the rate up), `finish` (Lumi teaches the whole step), `outro`.

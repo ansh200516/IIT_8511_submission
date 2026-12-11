@@ -12,12 +12,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-ORDER = ["intro", "hotfix", "cache", "routine", "whatif", "team", "outro"]
-KEEP_BEFORE_WAIT = 1.2  # seconds of a model wait that stay in (the "thinking" moment)
-KEEP_AFTER_WAIT = 0.6
-SILENCE_MIN = 1.3  # dead air at least this long is shortened...
-KEEP_BEFORE_SILENCE = 0.5  # ...to about 0.9 s
-KEEP_AFTER_SILENCE = 0.4
+ORDER = ["org", "intro", "hotfix", "cache", "teach", "pace", "finish", "routine", "whatif", "team", "outro"]
+# DEMO_TIGHT=1 keeps the stakeholder cut under six minutes: shorter thinking pauses, shorter dead air.
+TIGHT = os.environ.get("DEMO_TIGHT") == "1"
+KEEP_BEFORE_WAIT = 0.55 if TIGHT else 1.2  # seconds of a model wait that stay in (the "thinking" moment)
+KEEP_AFTER_WAIT = 0.25 if TIGHT else 0.6
+SILENCE_MIN = 0.7 if TIGHT else 1.3  # dead air at least this long is shortened...
+KEEP_BEFORE_SILENCE = 0.22 if TIGHT else 0.5  # ...to about 0.9 s
+KEEP_AFTER_SILENCE = 0.18 if TIGHT else 0.4
 
 
 def run(*args):

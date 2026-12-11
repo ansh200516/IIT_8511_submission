@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { ITeamEvent, ITeamTicket } from './engine.ts';
+import type { IPaceRecord } from './pace.ts';
 
 /**
  * Live team data in one JSON file (data/store.json by default). Seeded demo history is never
@@ -34,6 +35,8 @@ export interface IStoreData {
 	tickets: ITeamTicket[];
 	events: ITeamEvent[];
 	engineers: string[];
+	/** Learning rate per ticket id. Applies to seeded ids too: the lead can open any ticket. */
+	paces: Record<string, IPaceRecord>;
 }
 
 const DAY = 86_400_000;
@@ -58,7 +61,7 @@ export class Store {
 	data: IStoreData;
 
 	constructor(private readonly path: string | undefined, now = Date.now()) {
-		this.data = { settings: defaultSettings(now), tickets: [], events: [], engineers: [] };
+		this.data = { settings: defaultSettings(now), tickets: [], events: [], engineers: [], paces: {} };
 		if (path && existsSync(path)) {
 			try {
 				const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<IStoreData>;
@@ -67,6 +70,7 @@ export class Store {
 					tickets: raw.tickets ?? [],
 					events: raw.events ?? [],
 					engineers: raw.engineers ?? [],
+					paces: raw.paces ?? {},
 				};
 			} catch {
 				// A corrupt file starts fresh rather than taking the dashboard down

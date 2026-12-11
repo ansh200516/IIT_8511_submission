@@ -10,7 +10,7 @@ import { CALIBRATED_PARAMS } from '../../common/lumiAdaptiveParams.js';
 import { compilePolicy } from '../../common/lumiAdaptivePolicy.js';
 import { eventFor, initialTaskState, reduceSession, startSession } from '../../common/lumiAdaptiveState.js';
 import { teachAnswerFromTicket } from '../../common/lumiAdaptiveTools.js';
-import { auditBoard, auditResultBoard, bandChangeBoard, ILumiBoardScript, ladderPosition, levelBoard, partialBoard, teachBoard, teamBoard } from '../../common/lumiCoachBoards.js';
+import { auditBoard, auditResultBoard, bandChangeBoard, ILumiBoardScript, ladderPosition, levelBoard, paceBoard, partialBoard, teachBoard, teamBoard } from '../../common/lumiCoachBoards.js';
 import { TICKET_401, TICKET_402, TICKET_403 } from './lumiAdaptiveFixtures.js';
 
 suite('Lumi Coach boards', () => {
@@ -70,6 +70,22 @@ suite('Lumi Coach boards', () => {
 				],
 			},
 			stubSay: 'verify_jwt_claims is yours: Implement signature + expiry check.',
+		});
+		const answer = teachAnswerFromTicket(TICKET_401);
+		const pointer = [{ path: 'shopcore/catalog/repository.py', name: 'list_products', startLine: 40, endLine: 52 }];
+		const slow = teachBoard(TICKET_401, answer, pointer, 'slow');
+		const fast = teachBoard(TICKET_401, answer, pointer, 'fast');
+		const changed = paceBoard(TICKET_401, 'fast', 'Teach');
+		assert.deepStrictEqual({
+			slow: outline(slow).beats.map(beat => beat[0]),
+			fast: outline(fast).beats.map(beat => beat[0]),
+			pace: changed.header.title,
+			keepsLevel: changed.beats[0].say.includes('Teach') && changed.beats[0].say.includes('whole step'),
+		}, {
+			slow: ['One idea'],
+			fast: ['The point', 'Where to look', 'All three hints', 'The shape of it'],
+			pace: 'Learning rate · fast',
+			keepsLevel: true,
 		});
 	});
 

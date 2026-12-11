@@ -231,16 +231,17 @@ class LumiWorkbenchContribution extends Disposable implements IWorkbenchContribu
 			}
 			const decision = snapshot.session.decision;
 			const name = `${ADAPTIVE_BAND_STATE_NAMES[decision.band]}${snapshot.policy.verification_gate === 'diff_audit' ? ' + Gate' : ''}`;
+			const pace = snapshot.learningPace === 'steady' ? '' : ` · ${snapshot.learningPace}`;
 			const text = snapshot.merged
 				? `$(check) ${localize('lumiCoach.status.merged', "{0} merged", snapshot.ticket.id)}`
 				: snapshot.audit.status === 'locked' && snapshot.policy.verification_gate === 'diff_audit'
 					? `$(lock) ${localize('lumiCoach.status.locked', "{0} · merge locked", name)}`
-					: `$(mortar-board) ${name} · ${decision.aStar.toFixed(2)}`;
+					: `$(mortar-board) ${name} · ${decision.aStar.toFixed(2)}${pace}`;
 			const entry = {
 				name: localize('lumiCoach.status.name', "Lumi Coach"),
 				text,
 				ariaLabel: text.replace(/\$\([^)]+\)\s*/, ''),
-				tooltip: `${snapshot.ticket.id}: ${decision.rationale}`,
+				tooltip: `${snapshot.ticket.id}: ${decision.rationale}${pace ? ` · learning rate ${snapshot.learningPace}` : ''}`,
 				command: LUMI_COACH_COMMANDS.why,
 			};
 			if (!this.coachStatusEntry.value) {

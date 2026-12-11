@@ -409,3 +409,16 @@ dialog::backdrop { background: rgba(1, 5, 16, .72); }
 .fc-ring { display: grid; place-items: center; margin: 4px 0 20px; }
 .fc .tagbar { grid-template-columns: 1fr 100px 36px; }
 .chart .donut svg { width: 190px; height: 190px; flex: none; }
+
+/* Ticket detail: the lead's learning-rate dial */
+.board tr[data-ticket] { cursor: pointer; }
+.tid { font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 11px; color: var(--sky); letter-spacing: 0.04em; margin-right: 6px; }
+.pace-chip { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: var(--pill); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--line-2); color: var(--ink-3); }
+.pace-chip.slow { color: var(--sky); border-color: rgba(138, 207, 248, .45); }
+.pace-chip.fast { color: #fff; background: var(--accent); border-color: var(--accent); }
+#ticket-dialog { width: min(640px, 94vw); }
+.pace-box { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.pace-picks { display: flex; width: 100%; margin: 8px 0 16px; }
+.pace-picks button { flex: 1; padding: 10px 12px; font-size: 15px; }
+#pace-slider { width: 100%; accent-color: var(--accent); margin: 4px 0 6px; }
+.pace-scale { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-4); }

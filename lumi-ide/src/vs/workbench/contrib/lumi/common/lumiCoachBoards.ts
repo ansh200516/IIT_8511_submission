@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { IManagerMetrics } from './lumiAdaptiveManager.js';
+import { LearningPace } from './lumiAdaptivePace.js';
 import { ADAPTIVE_BAND_EDGES } from './lumiAdaptiveParams.js';
 import { AdaptiveBandAnswer } from './lumiAdaptiveTools.js';
 import {
@@ -238,8 +239,71 @@ export function bandChangeBoard(ticket: IAdaptiveTicket, session: IAdaptiveSessi
 	};
 }
 
+/** The lead moved the learning-rate dial. The level in the subtitle is the one the rules already chose. */
+export function paceBoard(ticket: IAdaptiveTicket, pace: LearningPace, bandLabel: string): ILumiBoardScript {
+	const say = pace === 'fast'
+		? `Your lead turned the learning rate up to fast. I'll cover the whole step in one pass. The level stays ${bandLabel}, and the code stays yours.`
+		: pace === 'slow'
+			? `Your lead turned the learning rate down to slow. One idea at a time from here. The level stays ${bandLabel}, and the code stays yours.`
+			: `Your lead set the learning rate back to steady. I'll keep the usual steps. The level stays ${bandLabel}.`;
+	return {
+		header: { title: `Learning rate · ${pace}`, subtitle: `${ticket.id} · ${bandLabel}` },
+		beats: [{
+			label: pace === 'fast' ? 'Faster' : pace === 'slow' ? 'Slower' : 'Steady',
+			say,
+			pieces: [{
+				kind: 'scale',
+				from: 'one idea',
+				to: 'the whole step',
+				bands: [{ t: 'Slow', d: 'one idea' }, { t: 'Steady', d: 'usual steps' }, { t: 'Fast', d: 'whole step' }],
+				marker: pace === 'slow' ? 0.12 : pace === 'fast' ? 0.88 : 0.5,
+				markerLabel: pace,
+			}],
+		}],
+	};
+}
+
 /** The Teach answer: the question, where to look, the first hint and at most a three-line sketch. */
-export function teachBoard(ticket: IAdaptiveTicket, answer: Extract<AdaptiveBandAnswer, { kind: 'teach' }>, pointers: readonly ICoachCodeSpan[]): ILumiBoardScript {
+export function teachBoard(ticket: IAdaptiveTicket, answer: Extract<AdaptiveBandAnswer, { kind: 'teach' }>, pointers: readonly ICoachCodeSpan[], pace: LearningPace = 'steady'): ILumiBoardScript {
+	if (pace === 'slow') {
+		return {
+			header: { title: 'One idea at a time', subtitle: `${ticket.id} · Teach · slow` },
+			beats: [{
+				label: 'One idea',
+				say: `We'll take this slowly, one idea at a time. ${answer.question}`,
+				pieces: [{ kind: 'note', text: answer.question, tone: 'butter' }],
+			}],
+		};
+	}
+	if (pace === 'fast') {
+		const shown = pointers.slice(0, 2);
+		const beats: ILumiBoardBeat[] = [{
+			label: 'The point',
+			say: `${answer.question} I'll give you the whole step now, and you still write it.`,
+			pieces: [{ kind: 'note', text: answer.question, tone: 'butter' }],
+		}];
+		if (shown.length) {
+			beats.push({
+				label: 'Where to look',
+				say: `Look at ${shown.map(pointer => `${pointer.name} in ${fileName(pointer.path)}`).join(', and ')}.`,
+				code: shown[0],
+				pieces: [{ kind: 'cards', cards: shown.map(pointer => ({ t: pointer.name, d: fileName(pointer.path), tone: 'sky' as const })) }],
+			});
+		}
+		if (answer.hints.length) {
+			const order = ['First', 'Second', 'Third'];
+			beats.push({
+				label: 'All three hints',
+				say: `Here are the hints, all at once. ${answer.hints.map((hint, i) => `${order[i] ?? 'Next'}, ${hint}`).join(' ')}`,
+				pieces: [{ kind: 'bullets', style: 'num', items: [...answer.hints] }],
+			});
+		}
+		const sketch = answer.pseudocode.split('\n').filter(line => line.trim()).slice(0, 3);
+		if (sketch.length) {
+			beats.push({ label: 'The shape of it', say: 'And the shape of it, in three lines. Then it is yours to write.', pieces: [{ kind: 'snippet', lines: sketch, title: 'pseudocode', highlight: [] }] });
+		}
+		return { header: { title: 'The whole step', subtitle: `${ticket.id} · Teach · fast` }, beats };
+	}
 	const beats: ILumiBoardBeat[] = [{
 		label: 'Think about this',
 		say: [answer.spoken, answer.question].filter(Boolean).join(' '),

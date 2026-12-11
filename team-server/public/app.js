@@ -19,7 +19,10 @@ const SOURCE_LABEL = {
 };
 const REASONS = { untracked_urgency: 'Untracked urgency', blocked_on_external: 'Blocked on another team', false_risk_score: 'Risk score was wrong' };
 
-const state = { overview: null, settings: null, tab: location.hash.slice(1) || 'overview', engineer: null, status: '', previewTimer: 0, previewSeq: 0 };
+const PACE_RATE = { slow: 0.4, steady: 1, fast: 1.8 };
+const paceOf = rate => rate < 0.7 ? 'slow' : rate > 1.3 ? 'fast' : 'steady';
+const PACE_NAME = { slow: 'Slow', steady: 'Steady', fast: 'Fast' };
+const state = { overview: null, settings: null, paces: {}, openTicket: null, tab: location.hash.slice(1) || 'overview', engineer: null, status: '', previewTimer: 0, previewSeq: 0 };
 
 async function api(path, options = {}) {
 	const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...options, body: options.body ? JSON.stringify(options.body) : undefined });
@@ -299,19 +302,21 @@ function renderBoard(o) {
 		return;
 	}
 	const mini = (label, v) => `<div class="mini" title="${label} ${fx(v)}"><span>${label}</span>${meter(v)}</div>`;
-	$('#ticket-table').innerHTML = `<table class="board"><thead><tr><th>Ticket</th><th>Engineer</th><th>Status</th><th>Due</th><th>Level at start</th><th>Risk · Fam · Skill</th><th></th></tr></thead><tbody>${rows.map(t => {
+	$('#ticket-table').innerHTML = `<table class="board"><thead><tr><th>Ticket</th><th>Engineer</th><th>Status</th><th>Due</th><th>Level at start</th><th>Learning rate</th><th>Risk · Fam · Skill</th><th></th></tr></thead><tbody>${rows.map(t => {
 		const band = t.startBand ?? t.previewBand, a = t.startAStar ?? t.previewAStar;
 		const level = band
 			? `<div class="lvl">${bandChip(band)}${t.startBand ? '' : '<span class="muted"> expected</span>'}</div>${bandStrip(a)}`
 			: '<span class="muted">not started</span>';
 		const i = t.startInputs;
 		const inputs = i ? `<div class="minis">${mini('R', i.risk)}${mini('F', i.familiarity)}${mini('S', i.skill)}</div>` : '';
-		return `<tr class="${t.seed ? 'seed' : ''}" title="${esc(t.startRationale ?? '')}">
-			<td><div class="title">${esc(t.title)}${t.seed ? '<span class="seed-mark">seed</span>' : ''}</div><div class="files">${esc(t.files.join(', '))}</div></td>
+		const pace = paceOf(state.paces[t.id]?.rate ?? 1);
+		return `<tr class="${t.seed ? 'seed' : ''}" data-ticket="${esc(t.id)}" title="${esc(t.startRationale ?? '')}">
+			<td><div class="title"><span class="tid">${esc(t.id)}</span>${esc(t.title)}${t.seed ? '<span class="seed-mark">seed</span>' : ''}</div><div class="files">${esc(t.files.join(', '))}</div></td>
 			<td>${esc(t.assignee)}</td>
 			<td><span class="status ${esc(t.status)}">${esc(t.status.replace('_', ' '))}</span></td>
 			<td>${relative(t.deadline)}</td>
 			<td>${level}</td>
+			<td><span class="pace-chip ${pace}">${PACE_NAME[pace]}</span></td>
 			<td>${inputs}</td>
 			<td>${t.seed ? '' : `<button class="del" data-delete="${esc(t.id)}" title="Delete ticket">✕</button>`}</td>
 		</tr>`;
@@ -624,14 +629,52 @@ function resetSlider(s) {
 	s.querySelector('output').textContent = { 'overrides.risk': 'inferred', 'overrides.familiarity': 'git', 'overrides.skill': 'track record' }[s.dataset.field];
 }
 
+function paintPace(record) {
+	const rate = record?.rate ?? 1;
+	const pace = paceOf(rate);
+	$('#detail-pace-label').textContent = `${PACE_NAME[pace]} · ${rate.toFixed(2)}×`;
+	$('#pace-slider').value = String(rate);
+	$$('#pace-picks button').forEach(b => b.classList.toggle('on', b.dataset.pace === pace));
+	$('#detail-pace-msg').textContent = pace === 'fast'
+		? 'Lumi will teach the whole step in one pass. The level stays put.'
+		: pace === 'slow'
+			? 'Lumi will teach one idea at a time. The level stays put.'
+			: 'Lumi keeps the usual steps. The level stays put.';
+}
+
+function openTicket(id) {
+	const t = state.overview?.tickets.find(x => x.id === id);
+	if (!t) {
+		return;
+	}
+	state.openTicket = id;
+	$('#detail-id').textContent = `${t.id} · ${t.assignee}`;
+	$('#detail-title').textContent = t.title;
+	const level = t.startBand ?? t.previewBand;
+	$('#detail-meta').textContent = `${t.status.replace('_', ' ')} · ${level ? `level ${level}` : 'not started yet'} · ${t.files.join(', ')}`;
+	paintPace(state.paces[id] ?? { rate: 1 });
+	$('#ticket-dialog').showModal();
+}
+
+async function setPace(id, rate) {
+	const saved = await api(`/api/pace/${encodeURIComponent(id)}`, { method: 'PUT', body: { rate } });
+	state.paces[id] = saved;
+	if (state.openTicket === id) {
+		paintPace(saved);
+	}
+	render();
+	toast(`${id} · learning rate ${saved.pace}`);
+}
+
 // ----------------------------------------------------------------------------------------- wiring
 
 async function refresh() {
 	try {
 		const seedParam = state.settings ? `?seed=${state.settings.includeSeed ? 1 : 0}` : '';
-		const [overview, engineers] = await Promise.all([api(`/api/manager/overview${seedParam}`), api(`/api/engineers${seedParam}`)]);
+		const [overview, engineers, paces] = await Promise.all([api(`/api/manager/overview${seedParam}`), api(`/api/engineers${seedParam}`), api('/api/paces')]);
 		state.overview = overview;
 		state.engineers = engineers;
+		state.paces = paces;
 		render();
 	} catch (error) {
 		console.error(error);
@@ -655,8 +698,16 @@ async function init() {
 	showTab(['overview', 'tickets', 'growth', 'necessity', 'visibility', 'failure'].includes(state.tab) ? state.tab : 'overview');
 	$$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 	document.addEventListener('click', async e => {
-		const t = e.target.closest('[data-goto],[data-engineer],[data-delete],[data-status],[data-seed],[data-show-all]');
+		const t = e.target.closest('[data-goto],[data-engineer],[data-delete],[data-status],[data-seed],[data-show-all],[data-ticket]');
 		if (!t) { return; }
+		if (t.dataset.delete) {
+			if (confirm(`Delete ${t.dataset.delete}?`)) {
+				await api(`/api/tickets/${encodeURIComponent(t.dataset.delete)}`, { method: 'DELETE' });
+				await refresh();
+			}
+			return;
+		}
+		if (t.dataset.ticket) { openTicket(t.dataset.ticket); return; }
 		if (t.dataset.goto) { showTab(t.dataset.goto); }
 		if (t.dataset.showAll) { state.showAll = true; render(); }
 		if (t.dataset.engineer) { state.engineer = t.dataset.engineer; render(); }
@@ -666,11 +717,15 @@ async function init() {
 			render();
 		}
 		if (t.dataset.seed !== undefined) { await saveSettings({ includeSeed: t.dataset.seed === '1' }); }
-		if (t.dataset.delete && confirm(`Delete ${t.dataset.delete}?`)) {
-			await api(`/api/tickets/${encodeURIComponent(t.dataset.delete)}`, { method: 'DELETE' });
-			await refresh();
-		}
 	});
+	$$('#pace-picks button').forEach(b => b.addEventListener('click', () => {
+		if (state.openTicket) { setPace(state.openTicket, PACE_RATE[b.dataset.pace]); }
+	}));
+	$('#pace-slider').addEventListener('input', () => paintPace({ rate: Number($('#pace-slider').value) }));
+	$('#pace-slider').addEventListener('change', () => {
+		if (state.openTicket) { setPace(state.openTicket, Number($('#pace-slider').value)); }
+	});
+	$('#ticket-dialog').addEventListener('close', () => { state.openTicket = null; });
 	$('#min-group').addEventListener('change', e => saveSettings({ minGroup: Number(e.target.value) }));
 
 	const form = $('#ticket-form');

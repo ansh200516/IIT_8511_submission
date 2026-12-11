@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { mainWindow } from '../../../../base/browser/window.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
@@ -19,6 +20,7 @@ import { ITerminalService } from '../../terminal/browser/terminal.js';
 import { guardBoardBeat, guardProse, guardPythonWrite, IProseGuardResult, IWriteGuardResult } from '../common/lumiAdaptiveGuard.js';
 import { computeManagerMetrics, IManagerMetrics, IOwnContribution, readTeamSeed } from '../common/lumiAdaptiveManager.js';
 import { costOfLevel } from '../common/lumiAdaptiveOptimizer.js';
+import { clampLearningRate, LearningPace, paceOf } from '../common/lumiAdaptivePace.js';
 import { ADAPTIVE_OWED_BELOW, CALIBRATED_PARAMS } from '../common/lumiAdaptiveParams.js';
 import { compilePolicy, protectedRegions } from '../common/lumiAdaptivePolicy.js';
 import {
@@ -30,6 +32,7 @@ import {
 	IAdaptiveConditionChange,
 	IAdaptiveFallback,
 	IAdaptiveGuardRecord,
+	IAdaptiveLearningRateChange,
 	IAdaptiveSnapshot,
 	IAdaptiveTestRun,
 	IAdaptiveTurn,
@@ -81,6 +84,9 @@ interface IBudgetState {
 	readonly totalHours?: number;
 }
 const LOCK_PATH = '.lumi/audit/LOCK';
+const PACE_PATH = '.lumi/pace.json';
+/** The team server. A missing server is fine: the checkout file is enough on this machine. */
+const TEAM_SERVER_URL = 'http://127.0.0.1:8787';
 
 /** Prompts that ask for help rather than for work. The first on a ticket is neutral (PRD §3.4). */
 const HELP_REQUEST = /\b(hint|help|stuck|lost|confus\w*|no idea|i give up|what am i missing|don'?t (?:get|understand|know)|how (?:do|should|would|can) i|explain (?:it |that )?again)\b/i;
@@ -126,6 +132,9 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 	private readonly _onDidChangeBand = this._register(new Emitter<IAdaptiveBandChange>());
 	readonly onDidChangeBand: Event<IAdaptiveBandChange> = this._onDidChangeBand.event;
 
+	private readonly _onDidChangeLearningRate = this._register(new Emitter<IAdaptiveLearningRateChange>());
+	readonly onDidChangeLearningRate: Event<IAdaptiveLearningRateChange> = this._onDidChangeLearningRate.event;
+
 	private readonly outlineProvider: LumiPythonOutlineProvider;
 
 	private ticket: IAdaptiveTicket | undefined;
@@ -145,6 +154,11 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 	private lockWritten = false;
 	private receipt: IAdaptiveReceipt | undefined;
 	private budget: IAdaptiveBudget = { totalHours: DEFAULT_BUDGET_HOURS, leftHours: DEFAULT_BUDGET_HOURS };
+	private learningRate = 1;
+	private learningPace: LearningPace = 'steady';
+	/** False until the rate on disk has been read once for this ticket, so the first read does not announce. */
+	private paceReady = false;
+	private pacePulling = false;
 
 	constructor(
 		@IFileService private readonly fileService: IFileService,
@@ -163,6 +177,10 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 		this._register(finished.event(({ data }) => this.onTerminalCommand(data)));
 
 		void this.restore();
+		// The lead can move the dial while the engineer is mid-task. A recording may set
+		// window.__lumiPaceHold so the reaction waits until the IDE is the picture.
+		const timer = mainWindow.setInterval(() => { void this.pullLearningRate(true); }, 700);
+		this._register({ dispose: () => mainWindow.clearInterval(timer) });
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -203,6 +221,8 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 			budget: this.budget,
 			owed: this.owed,
 			receipt: this.receipt,
+			learningRate: this.learningRate,
+			learningPace: this.learningPace,
 		};
 	}
 
@@ -256,6 +276,7 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 					this.merged = Boolean(state.merged);
 				}
 			}
+			await this.pullLearningRate(false);
 			this._onDidChange.fire();
 		} catch (error) {
 			this.logService.warn('[LumiAdaptive] Could not restore the session:', error);
@@ -303,6 +324,9 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 		this.audit = NO_AUDIT;
 		this.merged = false;
 		this.receipt = undefined;
+		this.learningRate = 1;
+		this.learningPace = 'steady';
+		this.paceReady = false;
 	}
 
 	// ---------------------------------------------------------------------------------------------
@@ -461,6 +485,7 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 		this.familiaritySource = familiaritySource;
 		this.session = startSession(ticket, state, CALIBRATED_PARAMS, now);
 		this.refreshAudit();
+		await this.pullLearningRate(false);
 		this.changed();
 		this._onDidChangeBand.fire({ ticketId: ticket.id, to: this.session.decision.band, aStar: this.session.decision.aStar, event: 'start' });
 	}
@@ -632,7 +657,86 @@ export class LumiAdaptiveServiceImpl extends Disposable implements ILumiAdaptive
 		if (!ticket || !session || !policy) {
 			return undefined;
 		}
-		return { ticket, session, policy, protectedRegions: protectedRegions(ticket, policy.band), offline: this.offline };
+		return { ticket, session, policy, protectedRegions: protectedRegions(ticket, policy.band), offline: this.offline, learningPace: this.learningPace };
+	}
+
+	/**
+	 * The lead's dial, from the checkout file and the team server. Whichever was written later wins.
+	 * The first read for a ticket applies quietly. A later change is announced, unless a recording
+	 * is holding it (window.__lumiPaceHold) so the reaction can be shown after the dashboard.
+	 */
+	private async pullLearningRate(announce: boolean): Promise<void> {
+		const ticket = this.ticket;
+		if (!ticket || this.merged || this.pacePulling) {
+			return;
+		}
+		if ((mainWindow as unknown as { __lumiPaceHold?: boolean }).__lumiPaceHold) {
+			return;
+		}
+		this.pacePulling = true;
+		try {
+			const [fromFile, fromServer] = await Promise.all([this.readPaceFile(ticket.id), this.readPaceServer(ticket.id)]);
+			// null is a real "no dial set" (steady). undefined means that source could not be read.
+			const known = [fromFile, fromServer].flatMap(entry => entry === undefined ? [] : [entry ?? { rate: 1, updatedAt: 0 }]);
+			if (known.length === 0) {
+				return;
+			}
+			const best = known.reduce((a, b) => b.updatedAt >= a.updatedAt ? b : a);
+			const rate = clampLearningRate(best.rate);
+			const pace = paceOf(rate);
+			if (this.paceReady && pace === this.learningPace && Math.abs(rate - this.learningRate) < 0.001) {
+				return;
+			}
+			const previous = this.learningPace;
+			this.learningRate = rate;
+			this.learningPace = pace;
+			const shouldAnnounce = announce && this.paceReady && previous !== pace;
+			this.paceReady = true;
+			this.changed();
+			if (shouldAnnounce) {
+				this._onDidChangeLearningRate.fire({ ticketId: ticket.id, from: previous, to: pace, rate });
+			}
+		} finally {
+			this.pacePulling = false;
+		}
+	}
+
+	/** null: no rate stored (steady). undefined: the file could not be read, so keep the current rate. */
+	private async readPaceFile(ticketId: string): Promise<{ rate: number; updatedAt: number } | null | undefined> {
+		const root = this.root();
+		if (!root) {
+			return null;
+		}
+		const uri = joinPath(root, PACE_PATH);
+		try {
+			if (!(await this.fileService.exists(uri))) {
+				return null;
+			}
+			const raw = JSON.parse((await this.fileService.readFile(uri)).value.toString()) as Record<string, { rate?: unknown; updatedAt?: unknown }>;
+			const entry = raw[ticketId];
+			if (!entry || typeof entry.rate !== 'number' || !Number.isFinite(entry.rate)) {
+				return null;
+			}
+			return { rate: entry.rate, updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0 };
+		} catch {
+			return undefined;
+		}
+	}
+
+	private async readPaceServer(ticketId: string): Promise<{ rate: number; updatedAt: number } | null | undefined> {
+		try {
+			const response = await fetch(`${TEAM_SERVER_URL}/api/pace/${encodeURIComponent(ticketId)}`, { signal: AbortSignal.timeout(800) });
+			if (!response.ok) {
+				return undefined;
+			}
+			const body = await response.json() as { rate?: unknown; updatedAt?: unknown };
+			if (typeof body.rate !== 'number' || !Number.isFinite(body.rate)) {
+				return null;
+			}
+			return { rate: body.rate, updatedAt: typeof body.updatedAt === 'number' ? body.updatedAt : 0 };
+		} catch {
+			return undefined;
+		}
 	}
 
 	async guardWrite(request: IAdaptiveWriteRequest): Promise<IWriteGuardResult> {

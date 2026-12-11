@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,7 @@ import { BAND_SHORT } from './engine.ts';
 import type { ITeamBudget, ITeamEvent, ITeamTicket } from './engine.ts';
 import { managerOverview } from './metrics.ts';
 import { budgetRemaining, engineerSkills, PartialTeamTicket, previewTicket, repoFileList } from './preview.ts';
+import { IPaceRecord, paceRecord } from './pace.ts';
 import { generateSeed, ISeedData } from './seed.ts';
 import { ISettings, startOfDay, Store } from './store.ts';
 
@@ -40,6 +41,24 @@ export function createApp(options: IServerOptions = {}) {
 	if (options.repoPath) {
 		store.data.settings = { ...store.data.settings, repoPath: options.repoPath };
 	}
+
+	/** The IDE reads <repo>/.lumi/pace.json while a ticket is open, so a change lands mid-task. */
+	const mirrorPaces = () => {
+		const repo = store.data.settings.repoPath;
+		if (!repo) {
+			return;
+		}
+		try {
+			const dir = join(repo, '.lumi');
+			mkdirSync(dir, { recursive: true });
+			const file = join(dir, 'pace.json');
+			const tmp = `${file}.tmp`;
+			writeFileSync(tmp, JSON.stringify(store.data.paces, null, 1));
+			renameSync(tmp, file);
+		} catch {
+			// A missing checkout must not take the dashboard down; the API still has the rate
+		}
+	};
 
 	let seedCache: { day: number; key: string; data: ISeedData } | undefined;
 	const seed = (): ISeedData => {
@@ -89,6 +108,7 @@ export function createApp(options: IServerOptions = {}) {
 			sprint: { ...cur.sprint, ...(b.sprint ?? {}) },
 		};
 		store.save();
+		mirrorPaces();
 		return store.data.settings;
 	});
 
@@ -162,7 +182,12 @@ export function createApp(options: IServerOptions = {}) {
 	route('POST', '/api/tickets/preview', ({ body }) => previewTicket(readTicket(body, 'PREVIEW'), previewCtx()));
 
 	route('POST', '/api/tickets', ({ body }) => {
-		const partial = readTicket(body, nextId());
+		const rawId = String((body as { id?: unknown })?.id ?? '').trim();
+		const id = /^[A-Z][A-Z0-9]*-\d+$/.test(rawId) ? rawId : nextId();
+		if (store.data.tickets.some(t => t.id === id)) {
+			throw new HttpError(409, `${id} already exists`);
+		}
+		const partial = readTicket(body, id);
 		const preview = previewTicket(partial, previewCtx());
 		const ticket: ITeamTicket & { preview: { band: typeof preview.band; aStar: number } } = {
 			...partial, status: 'open', createdAt: now(), updatedAt: now(), preview: { band: preview.band, aStar: preview.aStar },
@@ -222,10 +247,28 @@ export function createApp(options: IServerOptions = {}) {
 		return { sprint: s.sprint.name, totalHours: s.sprint.learningBudgetHours, spentHours: Math.round((1 - remaining) * s.sprint.learningBudgetHours * 10) / 10, remaining };
 	});
 
+	const readPace = (id: string): IPaceRecord => store.data.paces[id] ?? { rate: 1, pace: 'steady', updatedAt: 0 };
+
+	route('GET', '/api/paces', () => store.data.paces);
+	route('GET', '/api/pace/:id', ({ params }) => ({ ticketId: decodeURIComponent(params[0]), ...readPace(decodeURIComponent(params[0])) }));
+	route('PUT', '/api/pace/:id', ({ params, body }) => {
+		const id = decodeURIComponent(params[0]);
+		if (!/^[\w.-]{1,64}$/.test(id)) {
+			throw new HttpError(400, 'bad ticket id');
+		}
+		const record = paceRecord((body ?? {}) as { rate?: unknown; pace?: unknown }, now());
+		store.data.paces[id] = record;
+		store.save();
+		mirrorPaces();
+		return { ticketId: id, ...record };
+	});
+
 	route('POST', '/api/live/reset', () => {
 		store.data.tickets = [];
 		store.data.events = [];
+		store.data.paces = {};
 		store.save();
+		mirrorPaces();
 		return { reset: true };
 	});
 

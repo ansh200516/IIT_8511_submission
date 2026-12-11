@@ -44,10 +44,10 @@ import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { ITerminalService } from '../../terminal/browser/terminal.js';
 import { ADAPTIVE_ALWAYS_BLOCKED_TOOLS, answerToolFor, bandContractPrompt, lumiToolNamesFor } from '../common/lumiAdaptivePolicy.js';
 import { outlinePython } from '../common/lumiAdaptivePython.js';
-import { IAdaptiveBandChange, IAdaptiveSnapshot, IAdaptiveTurn, ILumiAdaptiveService } from '../common/lumiAdaptiveService.js';
+import { IAdaptiveBandChange, IAdaptiveLearningRateChange, IAdaptiveSnapshot, IAdaptiveTurn, ILumiAdaptiveService } from '../common/lumiAdaptiveService.js';
 import { AdaptiveBandAnswer, adaptiveToolDefinitions, applyWriteArgs, readBandAnswer, teachAnswerFromTicket } from '../common/lumiAdaptiveTools.js';
-import { ADAPTIVE_BAND_LABELS } from '../common/lumiAdaptiveTypes.js';
-import { auditBoard, auditResultBoard, bandChangeBoard, doBoard, hintBoard, ILumiBoardScript, ICoachCodeSpan, ICoachContext, levelBoard, partialBoard, teachBoard, teamBoard } from '../common/lumiCoachBoards.js';
+import { ADAPTIVE_BAND_LABELS, ADAPTIVE_BAND_STATE_NAMES } from '../common/lumiAdaptiveTypes.js';
+import { auditBoard, auditResultBoard, bandChangeBoard, doBoard, hintBoard, ILumiBoardScript, ICoachCodeSpan, ICoachContext, levelBoard, paceBoard, partialBoard, teachBoard, teamBoard } from '../common/lumiCoachBoards.js';
 import { LumiBoardComposer, getLumiMarkBounds } from '../common/lumiBoardComposer.js';
 import { asksForWork, goesStraightToWhiteboard, wantsResultExplained } from '../common/lumiBoardIntent.js';
 import { LUMI_BOARD_DIRECTOR_PROMPT, buildBoardDirectorUserMessage } from '../common/lumiBoardPrompt.js';
@@ -181,6 +181,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 	private coachAudit: { readonly question: string; readonly attempt: number; timer?: number } | undefined;
 	/** A change of band that happened while Lumi was busy, told once it is free. */
 	private deferredBandChange: IAdaptiveBandChange | undefined;
+	private deferredPace: IAdaptiveLearningRateChange | undefined;
 	private activeRequestId: string | undefined;
 	private generationAborted = false;
 	private lastUserPrompt = '';
@@ -224,7 +225,11 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		// A new level is shown on the whiteboard: the marker on the ladder and the curve that moved it
 		this._register(this.adaptiveService.onDidChangeBand(change => {
 			this.deferredBandChange = change;
-			this.flushDeferredBandChange();
+			this.flushDeferredCoachBoards();
+		}));
+		this._register(this.adaptiveService.onDidChangeLearningRate(change => {
+			this.deferredPace = change;
+			this.flushDeferredPace();
 		}));
 		this._register({ dispose: () => mainWindow.clearTimeout(this.coachAudit?.timer) });
 	}
@@ -694,7 +699,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		this._onDidRequestPoint.fire({ kind: 'ui', uiTarget: 'editor', label: '', returnToCursor: true });
 		if (!this._isGenerating) {
 			// A change of band that arrived while this board was being told comes next
-			this.flushDeferredBandChange();
+			this.flushDeferredCoachBoards();
 		}
 	}
 
@@ -1282,7 +1287,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		} finally {
 			this._isGenerating = false;
 			this.activeRequestId = undefined;
-			this.flushDeferredBandChange();
+			this.flushDeferredCoachBoards();
 		}
 	}
 
@@ -2624,7 +2629,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		let script: ILumiBoardScript | undefined;
 		if (answer?.kind === 'teach') {
 			const pointers = (await Promise.all(answer.pointers.slice(0, 2).map(pointer => this.resolvePointerSpan(pointer)))).filter((span): span is ICoachCodeSpan => Boolean(span));
-			script = teachBoard(ticket, answer, pointers);
+			script = teachBoard(ticket, answer, pointers, this.adaptiveService.getSnapshot().learningPace);
 		} else if (policy.band === 'DO' && (answer?.kind === 'do' || written.length > 0)) {
 			const edits = assistantUiMsg.edits;
 			const fixEdit = edits.find(edit => !COACH_TEST_PATH.test(edit.path));
@@ -2802,7 +2807,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 			if (this.getVoiceState() === 'processing') {
 				this.setVoiceState('idle');
 			}
-			this.flushDeferredBandChange();
+			this.flushDeferredCoachBoards();
 		}
 	}
 
@@ -2891,6 +2896,28 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		}
 	}
 
+	/** A level change first, then a learning-rate change, once Lumi is free to speak. */
+	private flushDeferredCoachBoards(): void {
+		this.flushDeferredBandChange();
+		this.flushDeferredPace();
+	}
+
+	/** The lead moved the learning-rate dial. Shown when it happens, including mid-task. */
+	private flushDeferredPace(): void {
+		const change = this.deferredPace;
+		if (!change || this.deferredBandChange || this._isGenerating || this.activeBoardPlayer || this.coachAudit || this.voiceState === 'listening' || this.voiceState === 'processing') {
+			return;
+		}
+		const snapshot = this.adaptiveService.getSnapshot();
+		const { ticket, session, merged } = snapshot;
+		if (!ticket || !session || merged || ticket.id !== change.ticketId) {
+			this.deferredPace = undefined;
+			return;
+		}
+		this.deferredPace = undefined;
+		void this.playBoardScript(paceBoard(ticket, change.to, ADAPTIVE_BAND_STATE_NAMES[session.decision.band]), false);
+	}
+
 	/** Show a change of band on the board once Lumi is free (a merged ticket has nothing more to say). */
 	private flushDeferredBandChange(): void {
 		const change = this.deferredBandChange;
@@ -2917,7 +2944,13 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 			return undefined;
 		}
 		const owned = turn.protectedRegions.map(region => region.name);
-		return `Lumi Coach (${ADAPTIVE_BAND_LABELS[turn.policy.band]}): the engineer is learning ${turn.ticket.conceptTags.join(', ') || 'this'} on ${turn.ticket.id} and writes ${owned.length ? owned.join(', ') : 'the code'} themselves. Explain the ideas, the data flow and the edge cases with diagrams. Never show their implementation; a code snippet may show a signature or at most 3 lines.`;
+		const pace = this.adaptiveService.getSnapshot().learningPace;
+		const paceNote = pace === 'slow'
+			? ' LEARNING RATE SLOW: two beats at most, one idea, do not preview the next step.'
+			: pace === 'fast'
+				? ' LEARNING RATE FAST: three beats at most, short sentences, cover the whole idea now.'
+				: '';
+		return `Lumi Coach (${ADAPTIVE_BAND_LABELS[turn.policy.band]}): the engineer is learning ${turn.ticket.conceptTags.join(', ') || 'this'} on ${turn.ticket.id} and writes ${owned.length ? owned.join(', ') : 'the code'} themselves. Explain the ideas, the data flow and the edge cases with diagrams. Never show their implementation; a code snippet may show a signature or at most 3 lines.${paceNote}`;
 	}
 
 	// =========================================================================
@@ -3246,7 +3279,7 @@ export class LumiServiceImpl extends Disposable implements ILumiService, ITextMo
 		const basePrompt = [
 			`${turn ? coachIntro : intro}\n\nCapabilities & Rules:`,
 			...selected,
-			...(turn ? ['', bandContractPrompt(turn.policy, turn.ticket)] : []),
+			...(turn ? ['', bandContractPrompt(turn.policy, turn.ticket, this.adaptiveService.getSnapshot().learningPace)] : []),
 		].join('\n');
 
 		if (fromVoice) {

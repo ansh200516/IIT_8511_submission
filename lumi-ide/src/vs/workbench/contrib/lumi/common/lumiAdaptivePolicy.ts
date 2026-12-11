@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { LearningPace } from './lumiAdaptivePace.js';
 import { ADAPTIVE_GATE_RISK } from './lumiAdaptiveParams.js';
 import {
 	ADAPTIVE_BAND_LABELS,
@@ -122,8 +123,20 @@ function list(regions: readonly IAdaptiveRegion[]): string {
 	return regions.map(region => `\`${region.name}\` in ${region.path}`).join(', ');
 }
 
+/** How the lead's learning-rate dial changes this turn. The level (a*) is unchanged. */
+function paceInstruction(pace: LearningPace): string {
+	switch (pace) {
+		case 'slow':
+			return 'LEARNING RATE — SLOW, set by the lead and already in effect, including mid-task. Teach ONE idea only: the question, and at most one place to look. Do not give the approach, the later hints, or pseudocode. Leave the engineer something to think about.';
+		case 'fast':
+			return 'LEARNING RATE — FAST, set by the lead and already in effect, including mid-task. Cover the WHOLE step in this turn: the question, every place to look, and all three hints, in short sentences. Still write none of their code.';
+		default:
+			return 'LEARNING RATE — STEADY. One question, where to look, and the first hint. Later hints stay hidden until the engineer asks.';
+	}
+}
+
 /** Instructions for one request under a policy. The guard enforces them whatever the model does. */
-export function bandContractPrompt(policy: ICapabilityPolicy, ticket: IAdaptiveTicket): string {
+export function bandContractPrompt(policy: ICapabilityPolicy, ticket: IAdaptiveTicket, pace: LearningPace = 'steady'): string {
 	const regions = protectedRegions(ticket, policy.band);
 	const lines = [
 		`ADAPTIVE COMPANION — ${ADAPTIVE_BAND_LABELS[policy.band]} (a* = ${policy.a_star.toFixed(2)}) on ${ticket.id}: ${ticket.title}`,
@@ -179,6 +192,8 @@ export function bandContractPrompt(policy: ICapabilityPolicy, ticket: IAdaptiveT
 			);
 			break;
 	}
+	lines.push(paceInstruction(pace));
+	lines.push('Do not call explain_on_whiteboard. The IDE puts your structured answer on the whiteboard.');
 	lines.push('Speak to the engineer in one or two short, warm sentences; the structured answer carries the details.');
 	return lines.join('\n');
 }

@@ -192,6 +192,34 @@
 		</section>
 	</main>
 
+	<dialog id="ticket-dialog">
+		<form method="dialog" id="ticket-detail">
+			<div class="card-head">
+				<div>
+					<div class="label" id="detail-id"></div>
+					<h3 id="detail-title"></h3>
+				</div>
+				<button value="close" class="ghost">Close</button>
+			</div>
+			<p class="note" id="detail-meta"></p>
+			<div class="pace-box">
+				<div class="card-head">
+					<h3>Learning rate</h3>
+					<span class="label" id="detail-pace-label">Steady · 1.00×</span>
+				</div>
+				<p class="note">How fast Lumi teaches this person on this ticket. The level stays what the rules chose. Slow is one idea at a time. Fast is the whole step, in one pass. It applies on the next thing Lumi says, including mid-task.</p>
+				<div class="seg pace-picks" id="pace-picks">
+					<button type="button" data-pace="slow">Slow</button>
+					<button type="button" data-pace="steady">Steady</button>
+					<button type="button" data-pace="fast">Fast</button>
+				</div>
+				<input id="pace-slider" type="range" min="0.35" max="2" step="0.05" value="1" aria-label="Learning rate">
+				<div class="pace-scale"><span>Slow</span><span>Steady</span><span>Fast</span></div>
+				<p class="caption" id="detail-pace-msg"></p>
+			</div>
+		</form>
+	</dialog>
+
 	<dialog id="settings-dialog">
 		<form method="dialog" id="settings-form">
 			<h3>Sprint settings</h3>

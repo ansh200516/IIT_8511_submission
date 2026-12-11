@@ -375,6 +375,7 @@ export function managerOverview(input: IOverviewInput): IManagerOverview {
 				'Team-level evidence trends: hint depth on repeat tags, unassisted debug rate, audit pass rate',
 				'Team-level failure handling: cold starts, escalations, overrides by reason, deferred cards',
 				'Per ticket: the mode the policy chose at the start, its inputs and why',
+				'Per ticket: the learning rate the lead set (slow, steady or fast), which changes teaching pace and not the level',
 			],
 			engineerOnly: [
 				'Their own hint history and every hint they asked for',

@@ -62,6 +62,9 @@ A ticket shows as merged and skill growth moves only on a `merge` event with `ma
    and history, their mastery record, the clock) and decides the mode.
 3. As they work, Lumi pushes events (start, mode changes, test runs, hints, overrides, audits,
    merge with mastery before/after). The dashboard refreshes every 5 seconds.
+4. Open any ticket and set its **learning rate**: Slow, Steady or Fast. The level stays what the
+   rules chose. Slow teaches one idea at a time; Fast gives the whole step in one pass. Lumi
+   picks the new rate up on its next breath, including mid-task.
 
 ## The four questions
 

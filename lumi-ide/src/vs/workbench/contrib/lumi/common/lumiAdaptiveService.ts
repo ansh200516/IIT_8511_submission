@@ -23,6 +23,7 @@ import {
 	IAdaptiveTicket,
 	ICapabilityPolicy,
 } from './lumiAdaptiveTypes.js';
+import { LearningPace } from './lumiAdaptivePace.js';
 import { ILumiBoardBeat } from './lumiBoardScript.js';
 
 /**
@@ -113,6 +114,9 @@ export interface IAdaptiveSnapshot {
 	readonly owed: Readonly<Record<string, string>>;
 	/** The skill-profile update of the ticket that just merged. */
 	readonly receipt?: IAdaptiveReceipt;
+	/** The lead's learning-rate dial for this ticket. 1 is steady. It does not move a*. */
+	readonly learningRate: number;
+	readonly learningPace: LearningPace;
 }
 
 /** A change of the conditions a ticket is worked under, to see how the level responds. */
@@ -135,6 +139,16 @@ export interface IAdaptiveTurn {
 	readonly protectedRegions: readonly IAdaptiveRegion[];
 	/** Answer from the ticket's prepared fallbacks instead of the model. */
 	readonly offline: boolean;
+	/** How fast this turn should teach. Read again when the answer is shown: the lead can change it mid-turn. */
+	readonly learningPace: LearningPace;
+}
+
+/** The lead moved the learning-rate dial while a ticket was open. */
+export interface IAdaptiveLearningRateChange {
+	readonly ticketId: string;
+	readonly from: LearningPace;
+	readonly to: LearningPace;
+	readonly rate: number;
 }
 
 export interface IAdaptiveBandChange {
@@ -174,6 +188,8 @@ export interface ILumiAdaptiveService {
 	/** Anything shown on the Coach dashboard changed. */
 	readonly onDidChange: Event<void>;
 	readonly onDidChangeBand: Event<IAdaptiveBandChange>;
+	/** The lead changed how fast Lumi teaches the active ticket. */
+	readonly onDidChangeLearningRate: Event<IAdaptiveLearningRateChange>;
 
 	getSnapshot(): IAdaptiveSnapshot;
 	listTickets(): Promise<IAdaptiveTicket[]>;
