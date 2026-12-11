@@ -1,0 +1,7 @@
+{
+  "tool": "apply_full_patch",
+  "summary": "get_quote now remembers each quote for 60 seconds per destination and weight, so repeat requests during the sale skip the carrier.",
+  "root_cause": "Every page view asked the carrier for a fresh quote, so sale traffic ran into the carrier's rate limit and quotes timed out.",
+  "regression_test": "tests/test_shipping_cache.py pins it: one carrier call per parcel inside 60 seconds, a new call after that, and a separate entry per destination and weight.",
+  "verification_question": "In one sentence: when does a cached quote stop being served, and what would go wrong without that?"
+}

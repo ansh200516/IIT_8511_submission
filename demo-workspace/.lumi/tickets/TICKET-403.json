@@ -1,0 +1,39 @@
+{
+  "id": "TICKET-403",
+  "title": "P0: checkout oversells the last unit under load",
+  "summary": "Customers are being charged for stock that does not exist. Two checkouts that arrive together can both buy the last unit. Fix it today and add a regression test.",
+  "scenario": 3,
+  "storyPoints": 2,
+  "slackDays": 0.3,
+  "urgency": "p0",
+  "conceptTags": ["concurrency", "transactions"],
+  "files": ["shopcore/checkout/service.py", "shopcore/checkout/inventory.py"],
+  "testFiles": ["tests/test_checkout_race.py", "tests/test_checkout_regression.py"],
+  "testCommand": "pytest tests/test_checkout_race.py",
+  "risk": {
+    "blastRadius": 1.00,
+    "irreversibility": 0.88,
+    "security": 0.80,
+    "notes": ["checkout/ is tier-0 and on the payment path", "oversold orders are charged and shipped: hard to reverse", "touches payment and customer order data"]
+  },
+  "regions": { "core": [], "edge": [] },
+  "teach": {
+    "question": "Between the moment place_order reads the stock and the moment it writes the new count, what can another checkout do?",
+    "pointers": [
+      { "path": "shopcore/checkout/service.py", "symbol": "place_order", "why": "the read, the check and the write are three separate steps" },
+      { "path": "shopcore/checkout/inventory.py", "symbol": "InventoryStore", "why": "the store already owns a lock nobody uses" }
+    ],
+    "hints": [
+      "Two checkouts can both read 1 before either writes 0.",
+      "The read, the check and the write have to happen as one atomic step.",
+      "Hold store.lock around the whole read-check-write."
+    ],
+    "pseudocode": "with store.lock:\n    read stock, check it, write the new count"
+  },
+  "audit": {
+    "question": "In one or two sentences: which interleaving did the old place_order allow, and why does the fix stop it?",
+    "rubric": { "groups": [["lock", "mutex", "atomic", "serializ", "one at a time", "critical section"], ["read", "get", "check"], ["write", "set", "decrement", "update"], ["both", "two", "concurrent", "same time", "interleav", "race"]], "minGroups": 3 },
+    "explanation": "Both checkouts read 1 before either wrote, so both passed the check. Holding the store's lock makes read, check and write one atomic step, so the second checkout reads 0."
+  },
+  "preset": { "skill": 0.35, "familiarity": 0.25, "budgetRemaining": 0.70 }
+}

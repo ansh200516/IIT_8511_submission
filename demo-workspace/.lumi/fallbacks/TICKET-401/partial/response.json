@@ -1,0 +1,11 @@
+{
+  "tool": "propose_test_diff",
+  "summary": "I wrote contract tests for the two invariants a cursor paginator must keep: every product appears exactly once across pages, and each page costs one repository query.",
+  "engineer_owns": [
+    "paginate_with_cursor",
+    "decode_cursor",
+    "_clamp_page_size",
+    "PageCache.get_page"
+  ],
+  "next_step": "Make tests/test_pagination_contract.py pass by implementing paginate_with_cursor; start from the one-extra-row idea in hint 2."
+}

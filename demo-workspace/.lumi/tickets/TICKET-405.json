@@ -1,0 +1,51 @@
+{
+  "id": "TICKET-405",
+  "title": "Cache shipping quotes for 60 seconds before tonight's sale",
+  "summary": "The carrier's rate API times out under sale load because every page view asks it for a fresh quote, and the sale starts tonight. Reuse each quote for 60 seconds per destination and weight.",
+  "scenario": 5,
+  "storyPoints": 1,
+  "slackDays": 0.5,
+  "urgency": "normal",
+  "conceptTags": ["caching"],
+  "files": ["shopcore/shipping/rates.py"],
+  "testFiles": ["tests/test_shipping_cache.py"],
+  "testCommand": "pytest tests/test_shipping_cache.py",
+  "risk": {
+    "blastRadius": 0.20,
+    "irreversibility": 0.10,
+    "security": 0.00,
+    "notes": ["read-only estimates: the charged price is confirmed at checkout", "a quote that is at most 60 seconds stale is acceptable", "one-line revert, nothing persisted"]
+  },
+  "regions": {
+    "core": [
+      { "name": "ShippingQuotes.get_quote", "path": "shopcore/shipping/rates.py", "tag": "caching", "todo": "reuse a remembered quote while it is younger than the TTL, otherwise ask the carrier and remember the answer" }
+    ],
+    "edge": []
+  },
+  "teach": {
+    "question": "During the sale the same parcel is quoted hundreds of times a minute. What has to be true before it is safe to hand back the answer you got last time instead of asking the carrier again?",
+    "pointers": [
+      { "path": "shopcore/shipping/rates.py", "symbol": "get_quote", "why": "every call goes to the carrier here; this is the one place a remembered quote can be returned instead" },
+      { "path": "shopcore/shipping/rates.py", "symbol": "fetch_rate", "why": "a network round trip that the carrier rate-limits under load, and its price can change at any time" }
+    ],
+    "hints": [
+      "Remember each quote under a key that identifies the parcel: the destination and the weight together.",
+      "Store the time you fetched it next to the quote, read from the injected clock, so a test can move time forward.",
+      "Serve the remembered quote only while now minus the fetch time is below ttl_seconds; otherwise ask the carrier again and overwrite the entry."
+    ],
+    "pseudocode": "fetched_at, quote = entries.get((destination, weight_grams), (None, None))\nif quote and clock() - fetched_at < ttl_seconds: return quote\nquote = ask the carrier; entries[key] = (clock(), quote)"
+  },
+  "audit": {
+    "question": "In one sentence: when does a cached quote stop being served, and what would go wrong without that?",
+    "rubric": {
+      "groups": [
+        ["60", "sixty", "ttl", "time to live", "expire", "expiry", "seconds", "a minute", "too old"],
+        ["stale", "outdated", "out of date", "old price", "wrong price", "forever", "never update", "never refresh", "never change", "price change", "changes its price", "surcharge"],
+        ["carrier", "fetch again", "refetch", "ask again", "call again", "fresh"]
+      ],
+      "minGroups": 2
+    },
+    "explanation": "A quote is reused for 60 seconds after it was fetched; after that the next request asks the carrier again. Without that expiry a price change at the carrier would never reach customers: the stale quote would be served forever."
+  },
+  "preset": { "skill": 0.45, "familiarity": 0.05, "budgetRemaining": 0.74 }
+}

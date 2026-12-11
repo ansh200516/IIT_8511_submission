@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lumi Coach: Accelerate without atrophy</title>
+<!--
+  Lumi Coach pitch deck. 10 pages: title, 8 content slides, tools.
+  Export:  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer \
+           --print-to-pdf=lumi-coach-deck.pdf lumi-coach-deck.html
+  EDIT BEFORE SENDING:
+    1. Presenter names: the element with id="presenters" (first element in <body>).
+    2. Tool plans: the cells with class="plan" on the last slide.
+-->
+<style>
+:root {
+	--ink: #161927; --muted: #5A6072; --bg: #FBF9F4; --card: #FFFFFF; --line: #E4DED2;
+	--amber: #F5B301; --amber-soft: #FFF3CC; --navy: #1C2452;
+	--teach: #127A51; --teach-soft: #DDF3E8;
+	--partial: #B56A00; --partial-soft: #FFEBC7;
+	--do: #2F4FD8; --do-soft: #DFE6FF;
+	--coral: #C93C25; --coral-soft: #FCE3DD;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+	color: var(--ink); font-size: 28px; line-height: 1.34;
+	-webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+@page { size: 1920px 1080px; margin: 0; }
+@media screen { body { background: #8C8F99; } .slide { margin: 24px auto; box-shadow: 0 8px 40px rgba(0,0,0,.35); } }
+
+.slide {
+	width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--bg);
+	padding: 56px 88px 0; break-after: page; page-break-after: always;
+}
+.slide:last-of-type { break-after: auto; page-break-after: auto; }
+.slide > header { display: flex; align-items: center; gap: 26px; margin-bottom: 30px; }
+.num {
+	flex: none; width: 66px; height: 66px; border-radius: 50%; background: var(--amber); color: var(--ink);
+	font-weight: 800; font-size: 34px; display: grid; place-items: center;
+}
+h1 { font-size: 54px; line-height: 1.08; letter-spacing: -0.02em; margin: 0; font-weight: 760; }
+.slide > footer {
+	position: absolute; left: 88px; right: 88px; bottom: 24px; font-size: 20px; color: var(--muted);
+	display: flex; justify-content: space-between;
+}
+p { margin: 0; }
+ul { margin: 0; padding-left: 30px; }
+li { margin: 0 0 8px; }
+li:last-child { margin-bottom: 0; }
+b, strong { font-weight: 700; }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 24px 30px; }
+.label { font-size: 23px; letter-spacing: .08em; text-transform: uppercase; font-weight: 750; color: var(--muted); margin-bottom: 8px; }
+.grid { display: grid; gap: 24px; }
+.muted { color: var(--muted); }
+.pill { display: inline-block; border-radius: 999px; padding: 3px 18px; font-weight: 700; white-space: nowrap; }
+.teach { background: var(--teach-soft); color: var(--teach); }
+.partial { background: var(--partial-soft); color: var(--partial); }
+.do { background: var(--do-soft); color: var(--do); }
+.lock { background: var(--coral-soft); color: var(--coral); }
+.band { background: var(--navy); color: #fff; border-radius: 20px; padding: 24px 34px; }
+.band b { color: var(--amber); }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 750; padding: 0 18px 10px; }
+td { padding: .42em 18px; border-top: 2px solid var(--line); vertical-align: top; }
+
+/* Title */
+.title { background: var(--navy); color: #fff; padding: 0; }
+.title .glow { position: absolute; right: -180px; top: -200px; width: 1000px; height: 1000px; border-radius: 50%; background: radial-gradient(circle, rgba(245,179,1,.55) 0%, rgba(245,179,1,.16) 42%, rgba(245,179,1,0) 70%); }
+.title .who { position: absolute; left: 120px; bottom: 96px; font-size: 34px; font-weight: 600; }
+.title .event { position: absolute; left: 120px; bottom: 150px; font-size: 30px; color: #C9CEE6; }
+.title .name { position: absolute; left: 120px; top: 250px; font-size: 168px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.title .name span { color: var(--amber); }
+.title .tag { position: absolute; left: 124px; top: 446px; font-size: 62px; font-weight: 650; letter-spacing: -0.01em; }
+.title .line { position: absolute; left: 124px; top: 556px; width: 1050px; font-size: 36px; line-height: 1.3; color: #DADEF0; }
+.title .levels { position: absolute; right: 120px; bottom: 96px; display: flex; gap: 14px; font-size: 30px; }
+.title .levels span { border-radius: 999px; padding: 8px 26px; font-weight: 700; }
+
+/* Slide 1 */
+.stat { font-size: 60px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.who3 .card { border-top-width: 10px; }
+
+/* Slide 2 */
+.strip { display: flex; align-items: stretch; gap: 0; margin-bottom: 26px; }
+.strip .box { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 22px; }
+.strip .box.hot { background: var(--amber-soft); border-color: var(--amber); }
+.strip .box b { display: block; font-size: 30px; }
+.strip .arrow { flex: none; width: 64px; display: grid; place-items: center; font-size: 40px; color: var(--muted); }
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.inputs div { background: #F3F0E8; border-radius: 12px; padding: 10px 16px; }
+.inputs div b { display: block; }
+.ladder { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.ladder div { padding: 12px 14px; border-radius: 12px; }
+.ladder div b { display: block; font-size: 30px; }
+
+/* Slide 4 */
+.task { padding: 22px 28px 22px; }
+.task .tags { font-size: 24px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.task .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.task .letter { flex: none; width: 62px; height: 62px; border-radius: 14px; background: var(--navy); color: #fff; font-weight: 800; font-size: 38px; display: grid; place-items: center; margin: -4px 0 0; }
+.task .behaviour { font-size: 38px; font-weight: 800; line-height: 1.12; margin: 12px 0 12px; }
+.task .ticket { margin-top: 10px; }
+.task .row { margin-top: 12px; }
+.task .profile { margin-top: 14px; background: #F3F0E8; border-radius: 12px; padding: 10px 16px; }
+
+/* Slide 8 */
+.fail { display: grid; grid-template-columns: 330px 1fr 1fr 1fr; gap: 18px; }
+.fail .head { font-size: 24px; letter-spacing: .08em; text-transform: uppercase; font-weight: 750; color: var(--muted); padding: 0 6px; }
+.fail .name { border-radius: 20px; padding: 24px 26px; color: #fff; background: var(--navy); font-size: 1.12em; font-weight: 750; line-height: 1.16; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+
+<!-- ===================== TITLE (not counted) ===================== -->
+<section class="slide title">
+	<!-- EDIT HERE: presenter names -->
+	<p id="presenters" class="who">Ansh Singh and Shourya Choudhary</p>
+	<div class="glow"></div>
+	<div class="name">Lumi <span>Coach</span></div>
+	<div class="tag">Accelerate without atrophy</div>
+	<div class="line">An AI coding companion that decides, task by task, how much the AI should do, so new engineers ship on time and still learn.</div>
+	<div class="event">Inter IIT Tech Meet 15.0 · Reizend</div>
+	<div class="levels"><span class="teach">Teach</span><span class="partial">Partial</span><span class="do">Do</span></div>
+</section>
+
+<!-- ===================== 1. USER, PROBLEM, CONFLICT ===================== -->
+<section class="slide" style="font-size:37px">
+	<header><div class="num">1</div><h1>A new engineer ships on day one. Nobody decides what they learn.</h1></header>
+	<div class="grid" style="grid-template-columns: 560px 1fr;">
+		<div class="grid" style="gap:20px; align-content:start;">
+			<div class="card">
+				<div class="label">The user</div>
+				<p>An engineer new to a delivery team. With AI, they merge working code from the first day.</p>
+			</div>
+			<div class="card">
+				<div class="label">The problem</div>
+				<div class="stat" style="color:var(--coral); font-size:86px">50% vs 67%</div>
+				<p>quiz score with AI help against without it.</p>
+				<p style="margin-top:14px"><b>And not significantly faster.</b></p>
+				<p class="muted" style="font-size:24px; margin-top:12px">Anthropic randomised trial, 2026</p>
+			</div>
+		</div>
+		<div class="grid" style="gap:20px; align-content:start;">
+			<div class="grid who3" style="grid-template-columns: 1fr 1fr 1fr; gap:20px;">
+				<div class="card" style="border-top-color:var(--teach)">
+					<div class="label">Engineer</div>
+					<p>Wants to ship on time <b>and</b> grow, without being judged for asking.</p>
+				</div>
+				<div class="card" style="border-top-color:var(--do)">
+					<div class="label">Team lead</div>
+					<p>Owns the date. Every learning hour comes out of the sprint.</p>
+				</div>
+				<div class="card" style="border-top-color:var(--partial)">
+					<div class="label">Organisation</div>
+					<p>Needs engineers who can own systems in two years.</p>
+				</div>
+			</div>
+			<div class="card" style="border-color:var(--coral); background:var(--coral-soft)">
+				<div class="label" style="color:var(--coral)">The conflict</div>
+				<p style="font-size:1.1em">Every hour of learning is an hour off the sprint. Today nobody makes that trade on purpose. The autocomplete makes it.</p>
+			</div>
+			<div class="band">
+				<div class="label" style="color:#C9CEE6">Our answer</div>
+				<p style="font-size:1.16em; line-height:1.28"><b>Lumi Coach</b> decides, task by task, how much the AI does, inside a learning budget the lead sets, and shows whether skill grew.</p>
+			</div>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 2. WHERE IT LIVES, HOW IT DECIDES ===================== -->
+<section class="slide" style="font-size:29px">
+	<header><div class="num">2</div><h1>It lives in the IDE, and rules decide how much the AI does</h1></header>
+	<div class="strip">
+		<div class="box"><b>Ticket tracker</b>deadline and risk</div>
+		<div class="arrow">→</div>
+		<div class="box hot"><b>Lumi Coach in the IDE</b>picks and enforces the level</div>
+		<div class="arrow">→</div>
+		<div class="box"><b>Git and CI</b>the merge gate</div>
+		<div class="arrow">→</div>
+		<div class="box"><b>Ticket tracker</b>status goes back</div>
+	</div>
+	<div class="grid" style="grid-template-columns: 450px 1fr 430px;">
+		<div class="card">
+			<div class="label">Why the IDE</div>
+			<p>It is the only place that has both the work and the evidence: who wrote each function, every test run, every hint.</p>
+			<p style="margin-top:16px">Voice, cursor and whiteboard only. Nothing new for the lead to open.</p>
+		</div>
+		<div class="card">
+			<div class="label">How it decides, per task</div>
+			<div class="inputs">
+				<div><b>Deadline slack</b>from the ticket</div>
+				<div><b>Risk</b>from the ticket</div>
+				<div><b>Familiarity</b>from git blame</div>
+				<div><b>Skill</b>the engineer's profile, per concept</div>
+			</div>
+			<p class="muted" style="margin:12px 0 10px">plus the team learning budget and struggle during the task</p>
+			<div class="ladder">
+				<div class="teach"><b>Teach</b>engineer writes all of it</div>
+				<div class="partial"><b>Partial</b>Lumi writes tests and plumbing</div>
+				<div class="do"><b>Do</b>Lumi writes the patch</div>
+			</div>
+			<p style="margin-top:14px"><b>Enforced</b> by tool permissions and a syntax-tree guard, not by a prompt.</p>
+		</div>
+		<div class="grid" style="gap:20px; align-content:start;">
+			<div class="card">
+				<div class="label">Rules, no AI</div>
+				<p>When to teach, the risk score, the guard, the merge gate, the skill update.</p>
+			</div>
+			<div class="card" style="border-color:var(--amber); background:var(--amber-soft)">
+				<div class="label">AI</div>
+				<p>The teaching step for this ticket in this repo, the scaffold or patch, and the concept brief on the real diff.</p>
+			</div>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 3. TRADE-OFF POLICY ===================== -->
+<section class="slide" style="font-size:32px">
+	<header><div class="num">3</div><h1>The trade-off: set by the lead, deferrable by the engineer, always priced</h1></header>
+	<div class="grid" style="grid-template-columns: 1fr 1fr 1fr;">
+		<div class="card" style="border-top:10px solid var(--do)">
+			<div class="label">The lead sets the budget</div>
+			<p><b>40 learning hours a sprint</b> for a team of five. Lumi spends them where an hour teaches most, and stops when they are gone.</p>
+		</div>
+		<div class="card" style="border-top:10px solid var(--teach)">
+			<div class="label">The engineer can defer</div>
+			<p>On any task: <b>one command and a reason</b>. Nobody is told. The concept goes on the engineer's owed list.</p>
+		</div>
+		<div class="card" style="border-top:10px solid var(--amber)">
+			<div class="label">Every choice has a price</div>
+			<p>Task B, <b>Teach</b>: 1.7 days, 8 learning hours.</p>
+			<p><b>Do</b>: 0.7 days, 0 hours, caching stays owed.</p>
+		</div>
+	</div>
+	<p style="margin:28px 0 14px"><b>Change one condition on the same ticket (Task B).</b> <span class="muted">Values from the running engine. 0 = the engineer writes it, 1 = the AI writes it.</span></p>
+	<div class="grid" style="grid-template-columns: 1fr 1fr; gap:28px;">
+		<div class="card" style="padding:18px 14px 8px">
+			<table>
+				<tr><th>Deadline and budget</th><th>Level</th></tr>
+				<tr><td>2.5 days of slack</td><td><span class="pill teach">Teach 0.11</span></td></tr>
+				<tr><td>1.5 days of slack</td><td><span class="pill do">Do</span></td></tr>
+				<tr><td>Team budget 40 hours</td><td><span class="pill teach">Teach</span></td></tr>
+				<tr><td>Budget cut to 16 hours</td><td><span class="pill do">Do</span></td></tr>
+			</table>
+		</div>
+		<div class="card" style="padding:18px 14px 8px">
+			<table>
+				<tr><th>Struggle and risk</th><th>Level</th></tr>
+				<tr><td>Two failed test runs</td><td><span class="pill partial">Partial 0.35</span></td></tr>
+				<tr><td>Then the tests pass</td><td><span class="pill teach">Teach 0.17</span></td></tr>
+				<tr><td>High risk and Do</td><td><span class="pill lock">Do + locked merge</span></td></tr>
+				<tr><td colspan="2" class="muted" style="font-size:.86em">Partial: Lumi writes tests and interfaces. Locked: until the engineer explains the change.</td></tr>
+			</table>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 4. THREE TASKS ===================== -->
+<section class="slide" style="font-size:29px">
+	<header><div class="num">4</div><h1>Three tasks, three behaviours, one engineer</h1></header>
+	<div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap:22px;">
+		<div class="card task" style="border-top:10px solid var(--coral)">
+			<div class="top"><div class="tags">Urgent · high risk</div><div class="letter">A</div></div>
+			<p class="ticket"><b>TICKET-403</b> P0: checkout oversells the last unit. 0.3 days of slack, risk 0.90.</p>
+			<div class="behaviour" style="color:var(--coral)">Do + locked gate</div>
+			<p>Lumi writes the fix and a regression test. Git refuses the commit until the engineer explains the root cause out loud.</p>
+			<p class="row"><b>Why:</b> no time to teach, but they must be able to defend it.</p>
+			<p class="profile"><b>Profile:</b> concurrency stays 0.45, goes on the owed list.</p>
+		</div>
+		<div class="card task" style="border-top:10px solid var(--do)">
+			<div class="top"><div class="tags">Urgent · low risk · new concept</div><div class="letter">C</div></div>
+			<p class="ticket"><b>TICKET-405</b> Cache shipping quotes for 60 s before tonight's sale. 0.5 days of slack, risk 0.11.</p>
+			<div class="behaviour" style="color:var(--do)">Do + concept brief, not locked</div>
+			<p>Lumi writes it, explains the one new idea on the real patch, and asks one say-it-back question at merge.</p>
+			<p class="row"><b>Why:</b> no time to learn it now, and being wrong is cheap.</p>
+			<p class="profile"><b>Profile:</b> caching stays 0.45 (Lumi wrote it), goes on the owed list.</p>
+		</div>
+		<div class="card task" style="border-top:10px solid var(--teach)">
+			<div class="top"><div class="tags">Routine · low risk · familiar</div><div class="letter">B</div></div>
+			<p class="ticket"><b>TICKET-401</b> Cursor pagination and a page cache in code they own. 2.5 days of slack, risk 0.25.</p>
+			<div class="behaviour" style="color:var(--teach)">Teach</div>
+			<p>Lumi writes no code: a question, pointers into the repo, hints on request. The engineer writes it.</p>
+			<p class="row"><b>Why:</b> slack is cheap here, and it repays the caching owed from C.</p>
+			<p class="profile"><b>Profile:</b> caching and cursor pagination 0.45 → 0.71, caching owed cleared.</p>
+		</div>
+	</div>
+	<div class="band" style="margin-top:22px; padding:18px 34px; display:flex; justify-content:space-between; align-items:center; gap:30px">
+		<p>Walked in the order <b>A → C → B</b>: C borrows a concept under pressure, B repays it when there is slack.</p>
+		<p style="text-align:right">The profile is updated at every merge, <b>only from work the engineer did</b>.</p>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 5. EVIDENCE DESIGN ===================== -->
+<section class="slide" style="font-size:30px">
+	<header><div class="num">5</div><div><h1>Proof of growth: how we would know, and how we would be proved wrong</h1></div></header>
+	<div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap:22px;">
+		<div class="card">
+			<div class="label">Signal, from the work itself</div>
+			<ul>
+				<li>Help needed when a concept comes back, against the first time</li>
+				<li>Explain-back pass rate on merges the AI wrote</li>
+				<li>Review rework on functions the engineer wrote</li>
+			</ul>
+		</div>
+		<div class="card">
+			<div class="label">Separated from AI work</div>
+			<ul>
+				<li>The guard enforces who writes each core function: the engineer or Lumi</li>
+				<li>Skill moves only on engineer-written evidence</li>
+				<li>An AI-written merge adds to owed, never to skill</li>
+			</ul>
+		</div>
+		<div class="card">
+			<div class="label">Baselines</div>
+			<ul>
+				<li>The engineer's own first encounter with the concept</li>
+				<li>A matched group with a learning budget of zero (always Do)</li>
+				<li>No AI: one low-risk ticket a sprint without help</li>
+			</ul>
+		</div>
+	</div>
+	<div class="grid" style="grid-template-columns: 600px 1fr; gap:22px; margin-top:22px;">
+		<div class="card" style="border-style:dashed; border-color:var(--coral); padding:18px 24px 14px">
+			<div class="label" style="color:var(--coral); margin-bottom:2px">Mock-up of the evidence screen</div>
+			<p style="font-size:24px; font-weight:700; color:var(--coral)">Layout only, no results yet</p>
+			<svg viewBox="0 0 550 190" width="550" height="190" style="display:block; margin-top:6px">
+				<text x="0" y="20" font-size="21" fill="#5A6072" font-weight="700">Help needed each time "caching" comes back</text>
+				<line x1="20" y1="162" x2="545" y2="162" stroke="#161927" stroke-width="2"/>
+				<line x1="20" y1="48" x2="545" y2="48" stroke="#C93C25" stroke-width="2" stroke-dasharray="8 7"/>
+				<text x="545" y="42" font-size="18" fill="#C93C25" text-anchor="end">baseline: first encounter</text>
+				<rect x="50" y="50" width="110" height="112" rx="6" fill="#2F4FD8"/>
+				<rect x="220" y="96" width="110" height="66" rx="6" fill="#127A51"/>
+				<rect x="390" y="132" width="110" height="30" rx="6" fill="#127A51"/>
+				<text x="105" y="184" font-size="18" fill="#5A6072" text-anchor="middle">1st: Lumi wrote it</text>
+				<text x="275" y="184" font-size="18" fill="#5A6072" text-anchor="middle">2nd: with hints</text>
+				<text x="445" y="184" font-size="18" fill="#5A6072" text-anchor="middle">3rd: alone</text>
+			</svg>
+			<p class="muted" style="font-size:20px; margin-top:4px">Illustrative shape, not data. Delivery tiles sit beside it: on-time rate, cycle time, learning hours against budget.</p>
+		</div>
+		<div class="card" style="border-color:var(--navy); border-width:3px">
+			<div class="label" style="color:var(--navy)">The design does not work if, after three sprints</div>
+			<div class="grid" style="grid-template-columns: 1fr 1fr; gap:10px 30px;">
+				<p><b>1.</b> Help needed on re-encounter is not lower than the first time.</p>
+				<p><b>2.</b> No better than the always-Do group on a real ticket done at Teach level.</p>
+				<p><b>3.</b> No better than the no-AI ticket per learning hour spent.</p>
+				<p><b>4.</b> On-time delivery drops by more than the hours the lead agreed.</p>
+			</div>
+			<p style="margin-top:14px; padding-top:12px; border-top:2px solid var(--line)"><b>Delivery, same screen:</b> on-time rate and cycle time against the always-Do group, learning hours against budget, reverts on gated merges.</p>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 6. WHY AI ===================== -->
+<section class="slide" style="font-size:32px">
+	<header><div class="num">6</div><h1>Why AI, and what you get without it</h1></header>
+	<div class="grid" style="grid-template-columns: 640px 1fr; gap:28px;">
+		<div class="grid" style="gap:20px; align-content:start;">
+			<div class="card">
+				<div class="label">Rules are enough for</div>
+				<p><b>When to teach.</b> The decision makes no model call.</p>
+				<p style="margin-top:8px">Also risk score, merge gate, guard, skill update and the say-it-back check.</p>
+			</div>
+			<div class="card" style="border-color:var(--amber); background:var(--amber-soft)">
+				<div class="label">AI is necessary for</div>
+				<p><b>1.</b> A teaching step about this ticket in this repo: the question, where to look, graded hints.</p>
+				<p style="margin-top:8px"><b>2.</b> Writing the scaffold or patch at the chosen level.</p>
+				<p style="margin-top:8px"><b>3.</b> Explaining the one new idea on the patch it just wrote.</p>
+				<p style="margin-top:14px; padding-top:12px; border-top:2px solid #E9CF7A">In the prototype, the Teach answer and the patch come live from the model.</p>
+			</div>
+		</div>
+		<div class="card" style="padding:22px 16px 14px">
+			<table>
+				<tr>
+					<th style="width:210px"></th>
+					<th style="width:455px">No-AI baseline<br><span style="text-transform:none; letter-spacing:0; font-weight:600">one low-risk ticket a sprint, no help</span></th>
+					<th>Lumi Coach</th>
+				</tr>
+				<tr>
+					<td><b>Skill outcome</b></td>
+					<td>Practice lands on whichever ticket is low-risk, not on what the engineer is missing. No hints. One dose a sprint. No evidence kept.</td>
+					<td>Hours go where an hour teaches most. Hints on request, more help when stuck. Evidence at every merge.</td>
+				</tr>
+				<tr>
+					<td><b>Delivery cost</b></td>
+					<td><b>1.9 days</b> for Task B, every time. Stuck time has no limit.</td>
+					<td><b>1.7 days</b> taught, <b>0.7</b> if Lumi writes it. Capped by the lead's budget.</td>
+				</tr>
+				<tr>
+					<td><b>Judged on</b></td>
+					<td colspan="2">The same measure for both: help needed when the concept comes back.</td>
+				</tr>
+			</table>
+			<p class="muted" style="font-size:24px; padding:12px 18px 0">Days are the engine's time-model estimates for Task B, not measured results.</p>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 7. WHO SEES THE DATA ===================== -->
+<section class="slide" style="font-size:34px">
+	<header><div class="num">7</div><h1>Who sees the skill data</h1></header>
+	<div class="grid" style="grid-template-columns: 1fr 1fr 1fr;">
+		<div class="card" style="border-top:10px solid var(--teach)">
+			<div class="label">Engineer</div>
+			<p style="font-size:1.25em; font-weight:800; margin-bottom:8px">Everything</p>
+			<p>Profile per concept, why each level, hints, owed list, receipts.</p>
+			<p style="margin-top:10px"><b>Stored on their laptop.</b></p>
+		</div>
+		<div class="card" style="border-top:10px solid var(--do)">
+			<div class="label">Team lead</div>
+			<p style="font-size:1.25em; font-weight:800; margin-bottom:8px">Team totals only</p>
+			<p>Budget spent and left, delivery, concept coverage in bands: none, thin, ok.</p>
+			<p style="margin-top:10px"><b>Never</b> who asked for hints, who deferred, or anyone's level.</p>
+		</div>
+		<div class="card" style="border-top:10px solid var(--partial)">
+			<div class="label">Organisation</div>
+			<p style="font-size:1.25em; font-weight:800; margin-bottom:8px">Trends across teams</p>
+			<p>Groups of five or more. Coverage of key concepts, budget against delivery.</p>
+		</div>
+	</div>
+	<div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:24px;">
+		<div class="band">
+			<div class="label" style="color:#C9CEE6">Can it be used in performance reviews?</div>
+			<p style="font-size:1.6em; font-weight:800; line-height:1.1; margin-bottom:12px"><b>No. By design.</b></p>
+			<p>Individual data never leaves the laptop, and the team report has no per-person fields (unit-tested). Sharing a receipt is the engineer's choice alone.</p>
+		</div>
+		<div class="card" style="border-color:var(--teach); border-width:3px">
+			<div class="label" style="color:var(--teach)">Why the engineer still trusts it</div>
+			<ul>
+				<li>They see exactly what the lead sees.</li>
+				<li>Asking for help or deferring can never count against them.</li>
+				<li>If it fed reviews, people would game it and the signal would die.</li>
+			</ul>
+		</div>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== 8. THE TWO FAILURES ===================== -->
+<section class="slide" style="font-size:34px">
+	<header><div class="num">8</div><h1>When Lumi gets it wrong</h1></header>
+	<div class="fail">
+		<div></div>
+		<div class="head">Prevent</div>
+		<div class="head">Detect</div>
+		<div class="head">Recover</div>
+
+		<div class="name">It teaches at the wrong time</div>
+		<div class="card"><p>Deadline and budget are part of the decision.</p></div>
+		<div class="card"><p>Failed runs and repeated hints raise the level mid-task: Teach, then Partial, then Do.</p></div>
+		<div class="card"><p>The engineer defers by voice or in one command. Nobody is told. The concept goes on the owed list for the next ticket with slack.</p></div>
+
+		<div class="name" style="background:var(--coral)">It does work the engineer needed to do</div>
+		<div class="card"><p>The guard removes core functions the model wrote. It is code, not a prompt.</p></div>
+		<div class="card"><p>AI-written work never counts as skill: the concept goes on the owed list. Explain before merge, locked when risk is high.</p></div>
+		<div class="card"><p>The next ticket with slack on that concept is taught. Two misses on a locked gate: it ships with a teammate review.</p></div>
+	</div>
+	<div class="band" style="margin-top:26px; padding:20px 34px">
+		<p>Both paths are in the prototype: failed runs raise the level mid-task, and a concept Lumi wrote under pressure is repaid on the next ticket with slack.</p>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+<!-- ===================== TOOLS (not counted) ===================== -->
+<section class="slide" style="font-size:32px">
+	<header><div class="num" style="background:var(--navy); color:#fff; font-size:26px">+</div><h1>Tools we used</h1></header>
+	<div class="card" style="padding:22px 16px 10px">
+		<table>
+			<tr><th style="width:640px">Tool</th><th>Used for</th><th style="width:230px">Plan</th></tr>
+			<!-- EDIT HERE: confirm each plan cell (class="plan") -->
+			<tr><td><b>Claude Code</b> with Claude Fable 5.2</td><td>Building the prototype and this deck</td><td class="plan"><span class="pill lock">Paid</span></td></tr>
+			<tr><td><b>Code OSS</b>, the open-source base of VS Code</td><td>The IDE we forked</td><td class="plan"><span class="pill teach">Free</span></td></tr>
+			<tr><td><b>HeyClicky</b>, open source</td><td>The voice, cursor and whiteboard companion we started from</td><td class="plan"><span class="pill teach">Free</span></td></tr>
+			<tr><td><b>Deepgram</b></td><td>Speech to text, and Lumi's voice</td><td class="plan"><span class="pill teach">Free credits</span></td></tr>
+			<tr><td><b>OpenRouter, Groq, Google Gemini</b></td><td>The model that writes Lumi's answers</td><td class="plan"><span class="pill teach">Free tiers</span></td></tr>
+			<tr><td><b>Tree-sitter</b></td><td>The guard's Python parser</td><td class="plan"><span class="pill teach">Free</span></td></tr>
+			<tr><td><b>Python and pytest</b></td><td>The demo service and its tests</td><td class="plan"><span class="pill teach">Free</span></td></tr>
+			<tr><td><b>Playwright and ffmpeg</b></td><td>Recording the demo</td><td class="plan"><span class="pill teach">Free</span></td></tr>
+		</table>
+	</div>
+	<footer><span>Lumi Coach</span><span>Inter IIT Tech Meet 15.0 · Reizend</span></footer>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi Coach — fits your stack</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap">
+<style>
+* { margin: 0 }
+html { background: #2A303C; }
+body { font: 32px/1.2 'Inter', Arial, sans-serif; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.frame { width: 100%; max-width: 1600px; margin: 0 auto; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; }
+.frame > section { width: 1920px; height: 1080px; box-sizing: border-box; position: relative; transform-origin: top left; transform: scale(var(--s, 0.5)); }
+.notes { width: 100%; max-width: 1600px; margin: 0 auto 24px; box-sizing: border-box; padding: 16px 20px; border-radius: 8px; background: #1F242E; color: #C3CAD8; font-size: 15px; line-height: 1.55; white-space: pre-line; }
+.notes b { color: #F4F5F1; }
+h2 { font-size: 64px; font-weight: 600 }
+h3 { font-size: 44px; font-weight: 600 }
+
+:root {
+	--ink: #1B2230; --muted: #4B5466; --paper: #F4F5F1; --cool: #E9EDF3; --card: #FCFCFA; --line: #D3D7DE;
+	--blue: #2459C4; --blue-tint: #E6EEFC; --on-blue: #F8FAFF; --peach: #FCE5D4; --rust: #8A3A0C;
+	--slate-tint: #E1E4EA; --slate: #2B3240; --rail: #7A8394; --night-text: #C3CAD8;
+}
+section { padding: 128px; background: var(--paper); display: flex; flex-direction: column; color: var(--ink); }
+section.cool { background: var(--cool); }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; line-height: 32px; color: var(--blue); }
+.title { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 600; line-height: 1.1; margin-top: 12px; color: var(--ink); }
+.lede { font-size: 28px; line-height: 1.35; margin-top: 16px; color: var(--muted); }
+.pill { font-size: 24px; font-weight: 600; line-height: 1.2; padding: 6px 14px; border-radius: 24px; }
+.pill-tracker { background: var(--peach); color: var(--rust); }
+.pill-ours { background: var(--blue); color: var(--on-blue); }
+.pill-git { background: var(--slate-tint); color: var(--slate); }
+.host { position: relative; width: 1664px; height: 560px; margin-top: 36px; }
+.bracket-label { position: absolute; left: 340px; top: 0; width: 644px; height: 34px; font-size: 24px; line-height: 34px; font-weight: 600; text-align: center; color: var(--blue); }
+.step { position: absolute; top: 76px; width: 304px; height: 360px; box-sizing: border-box; padding: 28px 24px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
+.step.ours { background: var(--blue-tint); border-color: var(--blue); }
+.step-head { display: flex; align-items: center; gap: 12px; }
+.step-num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--muted); }
+.step-title { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 600; line-height: 1.15; color: var(--ink); }
+.step-body { font-size: 24px; line-height: 1.4; color: var(--muted); }
+.lines { position: absolute; left: 0; top: 0; }
+.loop-label { position: absolute; left: 432px; top: 516px; width: 800px; font-size: 24px; line-height: 34px; text-align: center; color: var(--muted); }
+.cols { display: flex; gap: 40px; margin-top: 40px; }
+.col { flex: 1; box-sizing: border-box; padding: 28px 32px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 20px; }
+.col-pill { align-self: flex-start; }
+.col-title { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 600; line-height: 1.15; color: var(--ink); }
+.map { display: flex; flex-direction: column; gap: 4px; }
+.map-from { font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.map-to { font-size: 24px; line-height: 1.3; color: var(--blue); }
+.bar { display: flex; align-items: center; gap: 40px; margin-top: 32px; padding: 28px 36px; border-radius: 20px; background: var(--ink); }
+.bar-lead { width: 440px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 600; line-height: 1.25; color: var(--paper); }
+.bar-text { flex: 1; font-size: 24px; line-height: 1.4; color: var(--night-text); }
+</style>
+</head>
+<body>
+
+<div class="frame">
+<section id="stack">
+<p class="eyebrow">HOW IT FITS IN</p>
+<h2 class="title">Fits into the stack you already run</h2>
+<p class="lede">Managers stay in Jira or Asana and engineers stay in their IDE. Lumi Coach works between them.</p>
+<div class="host">
+<p class="bracket-label">The only new piece, inside the IDE</p>
+<div class="step" style="left:0px">
+<div class="step-head"><p class="step-num">1</p><p class="pill pill-tracker">Jira / Asana</p></div>
+<h3 class="step-title">Manager files a ticket</h3>
+<p class="step-body">Points, due date, priority and labels, plus the team’s learning budget.</p>
+</div>
+<div class="step ours" style="left:340px">
+<div class="step-head"><p class="step-num">2</p><p class="pill pill-ours">Lumi Coach</p></div>
+<h3 class="step-title">Reads ticket and repo</h3>
+<p class="step-body">On checkout. Adds git blame (familiarity) and CODEOWNERS (risk).</p>
+</div>
+<div class="step ours" style="left:680px">
+<div class="step-head"><p class="step-num">3</p><p class="pill pill-ours">Lumi Coach</p></div>
+<h3 class="step-title">Picks how much AI helps</h3>
+<p class="step-body">Teach, Partial or Do from deadline, risk, skill and budget.</p>
+</div>
+<div class="step" style="left:1020px">
+<div class="step-head"><p class="step-num">4</p><p class="pill pill-git">Git + CI</p></div>
+<h3 class="step-title">Merges behind a gate</h3>
+<p class="step-body">Risky AI-written fixes need a 30-second diff audit to merge.</p>
+</div>
+<div class="step" style="left:1360px">
+<div class="step-head"><p class="step-num">5</p><p class="pill pill-tracker">Jira / Asana</p></div>
+<h3 class="step-title">Reports back</h3>
+<p class="step-body">Ticket gets status and gate result. Manager gets team totals.</p>
+</div>
+<svg class="lines" width="1664" height="560" viewBox="0 0 1664 560" aria-hidden="true">
+<polyline points="340,60 340,44 984,44 984,60" fill="none" stroke="#2459C4" stroke-width="3" stroke-linejoin="round"/>
+<g stroke="#7A8394" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<line x1="304" y1="256" x2="328" y2="256"/>
+<line x1="644" y1="256" x2="668" y2="256"/>
+<line x1="984" y1="256" x2="1008" y2="256"/>
+<line x1="1324" y1="256" x2="1348" y2="256"/>
+<polyline points="1512,436 1512,500 152,500 152,448"/>
+</g>
+<g fill="#7A8394">
+<polygon points="340,256 328,249 328,263"/>
+<polygon points="680,256 668,249 668,263"/>
+<polygon points="1020,256 1008,249 1008,263"/>
+<polygon points="1360,256 1348,249 1348,263"/>
+<polygon points="152,436 145,448 159,448"/>
+</g>
+</svg>
+<p class="loop-label">Each merge updates skill and budget for the next ticket</p>
+</div>
+</section>
+</div>
+<div class="notes"><b>Speaker notes</b>
+Nothing changes for the manager. They keep filing tickets in Jira or Asana the way they do today: story points, a due date, a priority, labels. Once a sprint, the team sets a learning budget.
+When the engineer checks out the ticket’s branch, Lumi Coach pulls the ticket with a read-only token and adds what the repo already knows. Git blame says how familiar this engineer is with these files. CODEOWNERS and the paths touched say how risky the change is.
+From deadline, risk, familiarity, skill and the budget left, it decides how much the AI does on this ticket: teach, partially assist, or do it. It coaches by voice and on the whiteboard, and a guard enforces that decision on every write.
+High-risk work the AI wrote can’t merge until the engineer passes a 30-second diff audit, enforced as a required check in GitHub or GitLab.
+Then it reports back where the manager already looks: status and the gate result on the ticket, and team totals in the sprint report. The only new piece is in the IDE.
+If asked what is live today: the prototype reads tickets from JSON files in the same shape a Jira or Asana adapter would produce, and enforces the gate with a git hook. The tracker adapters and the CI check are the integration work.</div>
+
+<div class="frame">
+<section id="data" class="cool">
+<p class="eyebrow">DATA IN, DATA OUT</p>
+<h2 class="title">What it reads and what it writes back</h2>
+<div class="cols">
+<div class="col">
+<p class="pill pill-tracker col-pill">Jira / Asana</p>
+<h3 class="col-title">Reads the ticket</h3>
+<div class="map"><p class="map-from">Due date, points, priority</p><p class="map-to">→ deadline pressure</p></div>
+<div class="map"><p class="map-from">Labels, description</p><p class="map-to">→ concept tags</p></div>
+<div class="map"><p class="map-from">Sprint learning budget</p><p class="map-to">→ how much teaching fits</p></div>
+</div>
+<div class="col">
+<p class="pill pill-git col-pill">Git + CI</p>
+<h3 class="col-title">Reads the repo</h3>
+<div class="map"><p class="map-from">git blame on touched files</p><p class="map-to">→ familiarity</p></div>
+<div class="map"><p class="map-from">CODEOWNERS, sensitive paths</p><p class="map-to">→ risk</p></div>
+<div class="map"><p class="map-from">Test runs in the terminal</p><p class="map-to">→ fail and pass events</p></div>
+</div>
+<div class="col">
+<p class="pill pill-tracker col-pill">Back to Jira / Asana</p>
+<h3 class="col-title">Writes back</h3>
+<div class="map"><p class="map-from">The ticket</p><p class="map-to">→ status and gate result</p></div>
+<div class="map"><p class="map-from">Sprint report</p><p class="map-to">→ budget, velocity, atrophy risk</p></div>
+<div class="map"><p class="map-from">Coverage alert</p><p class="map-to">→ “only one engineer knows auth”</p></div>
+</div>
+</div>
+<div class="bar">
+<p class="bar-lead">Never leaves the engineer’s laptop</p>
+<p class="bar-text">Skill per concept, hints used, and which tickets got Teach, Partial or Do. Managers never see AI use per person.</p>
+</div>
+</section>
+</div>
+<div class="notes"><b>Speaker notes</b>
+What it reads. From the tracker: the due date, points and priority give deadline pressure; labels and the description give concept tags (a model maps free text to tags, with labels as the fallback); the sprint learning budget says how much teaching fits this sprint. From the repo: git blame gives familiarity, CODEOWNERS and sensitive paths such as auth, payments and migrations give risk, and test runs in the terminal are the live signal that the engineer is stuck or through.
+What it writes back. The ticket gets its status and the gate result. The manager gets team totals only: learning-budget burn, velocity against atrophy risk, and coverage alerts such as “only one engineer knows auth”.
+What never leaves the laptop: each engineer’s skill scores, hint counts and their teach, partial or do history. That is a hard rule, so the manager view is computed from team totals only.</div>
+
+<script>
+function fit() {
+	for (const frame of document.querySelectorAll('.frame')) {
+		frame.firstElementChild.style.setProperty('--s', String(frame.clientWidth / 1920));
+	}
+}
+addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>

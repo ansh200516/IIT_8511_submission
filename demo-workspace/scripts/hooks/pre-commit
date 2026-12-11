@@ -1,0 +1,17 @@
+#!/bin/sh
+# Lumi Coach merge lock.
+# A high-risk Do patch (R >= 0.70) stays locked until the engineer passes the 30-second diff audit.
+# Lumi writes .lumi/audit/LOCK (first line: ticket id, then one path prefix per line) when it
+# applies such a patch, and removes it when the audit is passed.
+lock=.lumi/audit/LOCK
+[ -f "$lock" ] || exit 0
+ticket=$(head -n 1 "$lock")
+staged=$(git diff --cached --name-only)
+for prefix in $(tail -n +2 "$lock"); do
+	if printf '%s\n' "$staged" | grep -q "^$prefix"; then
+		echo "Lumi Coach: $ticket is locked behind its 30-second diff audit." >&2
+		echo "Run 'Lumi Coach: Complete and Merge' to take the audit." >&2
+		exit 1
+	fi
+done
+exit 0

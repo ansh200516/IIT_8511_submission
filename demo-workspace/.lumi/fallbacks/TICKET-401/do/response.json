@@ -1,0 +1,7 @@
+{
+  "tool": "apply_full_patch",
+  "summary": "Implemented cursor decoding with validation, page-size clamping, one-query pagination and a TTL page cache.",
+  "root_cause": "Offset paging rescans skipped rows; the cursor now carries the last id so list_products can seek.",
+  "regression_test": "tests/test_pagination.py covers round trips, tampered cursors, the exact last page and cache expiry.",
+  "verification_question": "Why does paginate_with_cursor ask the repository for one more row than the page size?"
+}

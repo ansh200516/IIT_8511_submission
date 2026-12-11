@@ -1,0 +1,47 @@
+{
+  "id": "TICKET-401",
+  "title": "Cursor pagination and a page cache for GET /products",
+  "summary": "The product list is about to grow past a few thousand rows. Replace offset paging with opaque cursors and cache hot pages for 30 seconds.",
+  "scenario": 1,
+  "storyPoints": 2,
+  "slackDays": 2.5,
+  "urgency": "normal",
+  "conceptTags": ["cursor-pagination", "caching"],
+  "files": ["shopcore/catalog/pagination.py", "shopcore/catalog/repository.py"],
+  "testFiles": ["tests/test_pagination.py"],
+  "testCommand": "pytest tests/test_pagination.py",
+  "risk": {
+    "blastRadius": 0.40,
+    "irreversibility": 0.22,
+    "security": 0.10,
+    "notes": ["catalog/ is a tier-2 service owned by @catalog-team", "read-only endpoint, no data migration", "no auth, payment or personal data"]
+  },
+  "regions": {
+    "core": [
+      { "name": "paginate_with_cursor", "path": "shopcore/catalog/pagination.py", "tag": "cursor-pagination", "todo": "fetch one extra row to learn whether a next page exists" }
+    ],
+    "edge": [
+      { "name": "decode_cursor", "path": "shopcore/catalog/pagination.py", "tag": "cursor-pagination", "todo": "reject cursors encode_cursor could not have produced" },
+      { "name": "_clamp_page_size", "path": "shopcore/catalog/pagination.py", "tag": "cursor-pagination", "todo": "keep the page size between 1 and MAX_PAGE_SIZE" }
+    ]
+  },
+  "teach": {
+    "question": "list_products already seeks past an id instead of skipping rows. What is the smallest thing a cursor has to remember so the next request can pick up exactly where this page ended?",
+    "pointers": [
+      { "path": "shopcore/catalog/repository.py", "symbol": "list_products", "why": "the only query you get: it seeks on the primary key, so a cursor only needs the last id" },
+      { "path": "shopcore/catalog/pagination.py", "symbol": "encode_cursor", "why": "already turns a last id into an opaque string; decode_cursor is its inverse" }
+    ],
+    "hints": [
+      "The cursor only needs the id of the last product on the page. decode_cursor turns it back into after_id for list_products.",
+      "To know whether there is a next page without a second query, ask list_products for one row more than the page size.",
+      "If you got size + 1 rows there is a next page: return the first size rows and a cursor built from the last of them; otherwise next_cursor is None."
+    ],
+    "pseudocode": "rows = list_products(after_id=decode_cursor(cursor), limit=size + 1)\nitems, has_more = rows[:size], len(rows) > size\nnext_cursor = encode_cursor(items[-1].id) if has_more else None"
+  },
+  "audit": {
+    "question": "Why does paginate_with_cursor ask the repository for one more row than the page size?",
+    "rubric": { "groups": [["extra", "one more", "size + 1", "plus one", "+1"], ["next page", "has more", "more rows", "last page", "next_cursor"], ["query", "count", "round trip", "second call"]], "minGroups": 2 },
+    "explanation": "The extra row tells you whether a next page exists without a separate COUNT query: if it comes back there is more, and you drop it from the page."
+  },
+  "preset": { "skill": 0.45, "familiarity": 0.85, "budgetRemaining": 0.74 }
+}

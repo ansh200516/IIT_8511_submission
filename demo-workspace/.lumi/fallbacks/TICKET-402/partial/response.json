@@ -1,0 +1,9 @@
+{
+  "tool": "propose_scaffold_diff",
+  "summary": "Scaffolded the refresh endpoint, the role decorator and the admin delete handler, plus the token helpers they call.",
+  "engineer_owns": [
+    "verify_jwt_claims",
+    "rotate_refresh_token"
+  ],
+  "next_step": "Implement verify_jwt_claims (signature first, then expiry and audience) and rotate_refresh_token (one-time use, family revocation); tests/test_jwt_tokens.py tells you when you are done."
+}

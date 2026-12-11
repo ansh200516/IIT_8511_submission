@@ -1,0 +1,32 @@
+{
+  "id": "TICKET-404",
+  "title": "Load service settings from the environment",
+  "summary": "Routine boilerplate: read the five SHOP_* variables into the Settings dataclass with sensible defaults.",
+  "scenario": 4,
+  "storyPoints": 2,
+  "slackDays": 1.5,
+  "urgency": "normal",
+  "conceptTags": ["config-boilerplate"],
+  "files": ["shopcore/config/settings.py"],
+  "testFiles": ["tests/test_settings.py"],
+  "testCommand": "pytest tests/test_settings.py",
+  "risk": {
+    "blastRadius": 0.15,
+    "irreversibility": 0.16,
+    "security": 0.00,
+    "notes": ["config/ is tier-3 tooling", "pure parsing, nothing persisted", "no secrets read here"]
+  },
+  "regions": { "core": [], "edge": [] },
+  "teach": {
+    "question": "Which of the five variables needs more than a default and a cast?",
+    "pointers": [ { "path": "shopcore/config/settings.py", "symbol": "Settings", "why": "the defaults live on the dataclass" } ],
+    "hints": ["Start from Settings() for the defaults.", "SHOP_DEBUG and SHOP_ALLOWED_ORIGINS need parsing; the rest are casts.", "Drop blank entries after splitting the origins on commas."],
+    "pseudocode": "defaults = Settings()\nread each SHOP_* var, cast it, fall back to the default"
+  },
+  "audit": {
+    "question": "Which values does load_settings fall back to when a variable is missing?",
+    "rubric": { "groups": [["default", "dataclass", "Settings()"], ["missing", "absent", "not set"]], "minGroups": 1 },
+    "explanation": "Every missing variable keeps the default declared on the Settings dataclass."
+  },
+  "preset": { "skill": 0.90, "familiarity": 0.90, "budgetRemaining": 0.80 }
+}

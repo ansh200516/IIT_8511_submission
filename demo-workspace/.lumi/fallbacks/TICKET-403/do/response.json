@@ -1,0 +1,7 @@
+{
+  "tool": "apply_full_patch",
+  "summary": "place_order now holds the store's lock around the read, the stock check and the write, and a 20-buyer regression test pins the behaviour.",
+  "root_cause": "Check-then-act race: two checkouts could both read the last unit before either decremented it.",
+  "regression_test": "tests/test_checkout_regression.py: 20 concurrent buyers for 5 units must produce exactly 5 orders.",
+  "verification_question": "In one or two sentences: which interleaving did the old place_order allow, and why does the fix stop it?"
+}

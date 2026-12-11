@@ -1,0 +1,48 @@
+{
+  "id": "TICKET-402",
+  "title": "Rotate refresh tokens and enforce RBAC on admin routes",
+  "summary": "Admin sessions use long-lived tokens. Add one-time refresh-token rotation with reuse detection, verify access tokens properly, and require roles on admin handlers.",
+  "scenario": 2,
+  "storyPoints": 2,
+  "slackDays": 1.8,
+  "urgency": "normal",
+  "conceptTags": ["jwt-auth", "rbac"],
+  "files": ["shopcore/auth/jwt_tokens.py", "shopcore/auth/rbac.py", "shopcore/auth/routes.py"],
+  "testFiles": ["tests/test_jwt_tokens.py", "tests/test_rbac.py"],
+  "testCommand": "pytest tests/test_jwt_tokens.py tests/test_rbac.py",
+  "risk": {
+    "blastRadius": 0.85,
+    "irreversibility": 0.64,
+    "security": 1.00,
+    "notes": ["auth/ is tier-0, owned by @platform-security in CODEOWNERS", "revoked sessions and leaked tokens cannot be undone after release", "authentication and authorisation code"]
+  },
+  "regions": {
+    "core": [
+      { "name": "verify_jwt_claims", "path": "shopcore/auth/jwt_tokens.py", "tag": "jwt-validation", "todo": "Implement signature + expiry check" },
+      { "name": "rotate_refresh_token", "path": "shopcore/auth/jwt_tokens.py", "tag": "token-rotation", "todo": "One-time use: revoke the whole family on reuse" }
+    ],
+    "edge": [
+      { "name": "_is_expired", "path": "shopcore/auth/jwt_tokens.py", "tag": "jwt-validation", "todo": "Respect the clock-skew leeway" },
+      { "name": "_audience_matches", "path": "shopcore/auth/jwt_tokens.py", "tag": "jwt-validation", "todo": "aud may be a string or a list" }
+    ]
+  },
+  "teach": {
+    "question": "Before you trust anything inside a token's payload, what has to be true about the signature, and why must the comparison take the same time whether it matches or not?",
+    "pointers": [
+      { "path": "shopcore/auth/jwt_tokens.py", "symbol": "sign_token", "why": "shows exactly what is signed: the header and payload, joined by a dot" },
+      { "path": "shopcore/auth/jwt_tokens.py", "symbol": "RefreshStore", "why": "active jtis and revoked families: everything rotation needs to detect reuse" }
+    ],
+    "hints": [
+      "Recompute the HMAC over header.payload with the key and compare it to the token's signature with hmac.compare_digest before decoding the payload.",
+      "Rotation is one-time use: pop the jti from store.active. If it was not there, the token was used before, so revoke its family.",
+      "A token from a revoked family must fail even if its jti looks active: check revoked_families first."
+    ],
+    "pseudocode": "expected = hmac(key, header + '.' + payload)\nif not compare_digest(expected, signature): raise InvalidSignature\nthen check exp (with leeway), then aud"
+  },
+  "audit": {
+    "question": "Why does presenting an already-used refresh token revoke the whole token family instead of just rejecting that one token?",
+    "rubric": { "groups": [["leak", "stolen", "attacker", "compromis", "theft"], ["family", "every token", "all tokens", "whole", "descendant", "chain"], ["reuse", "replay", "twice", "second time", "already used"]], "minGroups": 2 },
+    "explanation": "A reused refresh token means two parties hold the same chain, and you cannot tell which is the attacker. Revoking the family logs both out, so the attacker's copy dies too."
+  },
+  "preset": { "skill": 0.40, "familiarity": 0.20, "budgetRemaining": 0.65 }
+}

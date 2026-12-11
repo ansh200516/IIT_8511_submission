@@ -1,0 +1,17 @@
+{
+	// The demo's own Python (prepare_demo.sh builds .venv from an interpreter that has pytest)
+	"terminal.integrated.env.osx": {
+		"PATH": "${workspaceFolder}/.venv/bin:${env:PATH}"
+	},
+	"terminal.integrated.env.linux": {
+		"PATH": "${workspaceFolder}/.venv/bin:${env:PATH}"
+	},
+	"files.exclude": {
+		"**/__pycache__": true,
+		".pytest_cache": true,
+		".venv": true,
+		// Prepared answers for offline rehearsals and the audit lock: not part of the service
+		".lumi/fallbacks": true,
+		".lumi/audit": true
+	}
+}

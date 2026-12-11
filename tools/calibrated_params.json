@@ -1,0 +1,69 @@
+{
+  "note": "Fitted by tools/calibrate_optimizer.py. Formulas are PRD \u00a73 verbatim; only hyperparameters change.",
+  "conventions": {
+    "T0_days": 1.0,
+    "tau_days": 0.12,
+    "fail_dt_days": 0.08333333333333333,
+    "time_button_days": 0.16666666666666666,
+    "bonus_inputs": {
+      "s": 0.9,
+      "f": 0.9,
+      "R": 0.1,
+      "t_dead": 1.5,
+      "psi": 0.0,
+      "b_rem": 0.8,
+      "p0": false
+    },
+    "grid_points": 2001
+  },
+  "prd_v1": {
+    "eta": 0.72,
+    "alpha_s": 0.9,
+    "alpha_f": 0.6,
+    "w_l": 1.45,
+    "w_r": 1.35,
+    "w_psi": 0.85,
+    "sigma": 0.34,
+    "gamma_halluc": 0.72,
+    "lambda0": 0.1,
+    "kappa": 0.9,
+    "theta": 1.2,
+    "theta_p0": 2.0
+  },
+  "params": {
+    "eta": 0.617,
+    "alpha_s": 1.337,
+    "alpha_f": 0.87,
+    "w_l": 0.895,
+    "w_r": 0.737,
+    "w_psi": 0.31,
+    "sigma": 0.207,
+    "gamma_halluc": 0.708,
+    "lambda0": 0.15,
+    "kappa": 0.988,
+    "theta": 1.581,
+    "theta_p0": 2.777
+  },
+  "outcomes": {
+    "S1": 0.1955,
+    "S1+F": 0.3075,
+    "S1+F+F": 0.416,
+    "S1+F+F+P": 0.247,
+    "S1+F+F+P+P": 0.1635,
+    "S2": 0.549,
+    "S2 lead over a=0": 1.7173,
+    "S2 lead over a=1": 0.0591,
+    "S2+P": 0.5055,
+    "S3": 1.0,
+    "Bonus": 1.0,
+    "Bonus lead over best a<=0.75": 0.0112,
+    "S1@B60": 0.205,
+    "S1@B45": 0.218,
+    "S1@B30": 1.0,
+    "S1@B15": 1.0
+  },
+  "robustness": {
+    "jitter_2pct": 0.998,
+    "jitter_3pct": 0.946
+  }
+}

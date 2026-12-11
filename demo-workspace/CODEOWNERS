@@ -1,0 +1,7 @@
+# Service tiers feed the companion's blast-radius score (tier 0 = most critical).
+/shopcore/auth/       @platform-security   # tier 0
+/shopcore/checkout/   @payments-team       # tier 0, payment path
+/shopcore/catalog/    @catalog-team        # tier 2
+/shopcore/shipping/   @fulfilment-team     # tier 2, read-only estimates
+/shopcore/config/     @devex               # tier 3
+/tests/               @qa-guild

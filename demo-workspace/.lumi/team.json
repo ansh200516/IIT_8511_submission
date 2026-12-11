@@ -1,0 +1,162 @@
+{
+  "team": "Commerce Platform squad",
+  "sprint": {
+    "name": "Sprint 23",
+    "lengthDays": 10,
+    "day": 6,
+    "learningBudgetHours": 40,
+    "budgetRemainingByDay": [
+      1.0,
+      0.95,
+      0.9,
+      0.86,
+      0.82,
+      0.78,
+      0.74
+    ],
+    "storyPointsByDay": [
+      0,
+      4,
+      9,
+      15,
+      20,
+      26,
+      31
+    ]
+  },
+  "conceptTags": [
+    "cursor-pagination",
+    "caching",
+    "jwt-auth",
+    "jwt-validation",
+    "token-rotation",
+    "rbac",
+    "concurrency",
+    "transactions",
+    "payments-webhook",
+    "config-boilerplate"
+  ],
+  "highMasteryThreshold": 0.7,
+  "members": [
+    {
+      "id": "m-3f1a",
+      "mastery": {
+        "cursor-pagination": 0.78,
+        "caching": 0.72,
+        "jwt-auth": 0.35,
+        "jwt-validation": 0.3,
+        "token-rotation": 0.25,
+        "rbac": 0.55,
+        "concurrency": 0.48,
+        "transactions": 0.52,
+        "payments-webhook": 0.2,
+        "config-boilerplate": 0.92
+      },
+      "sprint": {
+        "tasks": 5,
+        "doTasks": 1,
+        "auditsTaken": 1,
+        "auditsPassed": 1,
+        "testFails": 7,
+        "failsResolvedUnassisted": 6,
+        "storyPoints": 9
+      }
+    },
+    {
+      "id": "m-8c27",
+      "mastery": {
+        "cursor-pagination": 0.4,
+        "caching": 0.45,
+        "jwt-auth": 0.86,
+        "jwt-validation": 0.82,
+        "token-rotation": 0.74,
+        "rbac": 0.8,
+        "concurrency": 0.62,
+        "transactions": 0.58,
+        "payments-webhook": 0.35,
+        "config-boilerplate": 0.88
+      },
+      "sprint": {
+        "tasks": 4,
+        "doTasks": 1,
+        "auditsTaken": 1,
+        "auditsPassed": 1,
+        "testFails": 4,
+        "failsResolvedUnassisted": 4,
+        "storyPoints": 8
+      }
+    },
+    {
+      "id": "m-51de",
+      "mastery": {
+        "cursor-pagination": 0.55,
+        "caching": 0.6,
+        "jwt-auth": 0.42,
+        "jwt-validation": 0.38,
+        "token-rotation": 0.3,
+        "rbac": 0.46,
+        "concurrency": 0.81,
+        "transactions": 0.77,
+        "payments-webhook": 0.83,
+        "config-boilerplate": 0.9
+      },
+      "sprint": {
+        "tasks": 6,
+        "doTasks": 2,
+        "auditsTaken": 2,
+        "auditsPassed": 1,
+        "testFails": 9,
+        "failsResolvedUnassisted": 5,
+        "storyPoints": 11
+      }
+    },
+    {
+      "id": "m-a904",
+      "mastery": {
+        "cursor-pagination": 0.3,
+        "caching": 0.35,
+        "jwt-auth": 0.28,
+        "jwt-validation": 0.25,
+        "token-rotation": 0.2,
+        "rbac": 0.33,
+        "concurrency": 0.36,
+        "transactions": 0.4,
+        "payments-webhook": 0.25,
+        "config-boilerplate": 0.7
+      },
+      "sprint": {
+        "tasks": 3,
+        "doTasks": 0,
+        "auditsTaken": 0,
+        "auditsPassed": 0,
+        "testFails": 11,
+        "failsResolvedUnassisted": 6,
+        "storyPoints": 4
+      }
+    },
+    {
+      "id": "m-6b70",
+      "mastery": {
+        "cursor-pagination": 0.66,
+        "caching": 0.58,
+        "jwt-auth": 0.51,
+        "jwt-validation": 0.47,
+        "token-rotation": 0.41,
+        "rbac": 0.62,
+        "concurrency": 0.44,
+        "transactions": 0.49,
+        "payments-webhook": 0.31,
+        "config-boilerplate": 0.85
+      },
+      "sprint": {
+        "tasks": 4,
+        "doTasks": 2,
+        "auditsTaken": 1,
+        "auditsPassed": 1,
+        "testFails": 5,
+        "failsResolvedUnassisted": 2,
+        "storyPoints": 7
+      }
+    }
+  ]
+}

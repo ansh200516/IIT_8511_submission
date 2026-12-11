@@ -1,0 +1,7 @@
+{
+  "tool": "apply_full_patch",
+  "summary": "load_settings reads the five SHOP_* variables with defaults from the dataclass, parses SHOP_DEBUG and splits SHOP_ALLOWED_ORIGINS.",
+  "root_cause": "New feature: settings were hard-coded.",
+  "regression_test": "tests/test_settings.py covers defaults, parsing and debug flag variants.",
+  "verification_question": "Which values does load_settings fall back to when a variable is missing?"
+}
