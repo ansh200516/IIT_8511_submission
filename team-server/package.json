@@ -1,0 +1,13 @@
+{
+  "name": "clicky-team-server",
+  "private": true,
+  "type": "module",
+  "description": "Team server for Lumi Coach: manager dashboard, ticket assignment, team telemetry. Carries a copy of the IDE's adaptive engine in engine/.",
+  "scripts": {
+    "start": "node --import ./loader/register.mjs src/server.ts",
+    "test": "node --import ./loader/register.mjs --test test/server.test.ts test/privacy.test.ts"
+  },
+  "dependencies": {
+    "typescript": "^5.8.3"
+  }
+}
