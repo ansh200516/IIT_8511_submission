@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Lumi Coach · Manager</title>
+	<link rel="icon" type="image/svg+xml" href="/brand/lumi-mark.svg">
+	<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+	<header class="top">
+		<div class="brand">
+			<img class="logo" src="/brand/lumi-mark.svg" alt="Lumi">
+			<div>
+				<div class="brand-name">Lumi Coach</div>
+				<div class="brand-sub" id="team-line">Manager view</div>
+			</div>
+		</div>
+		<div class="controls">
+			<div class="seg" role="group" aria-label="Data shown">
+				<button type="button" data-seed="1" id="seed-on">Seeded team + live</button>
+				<button type="button" data-seed="0" id="seed-off">Live only</button>
+			</div>
+			<label class="floor" title="Aggregates over fewer engineers than this are hidden">
+				Privacy floor
+				<select id="min-group">
+					<option value="1">1 (demo)</option>
+					<option value="2">2</option>
+					<option value="3">3</option>
+					<option value="5">5</option>
+				</select>
+			</label>
+			<button type="button" class="ghost" id="open-settings">Sprint settings</button>
+		</div>
+	</header>
+
+	<nav class="tabs" role="tablist">
+		<button role="tab" data-tab="overview" class="active">Overview</button>
+		<button role="tab" data-tab="tickets">Tickets</button>
+		<button role="tab" data-tab="growth">1 · Skill growth</button>
+		<button role="tab" data-tab="necessity">2 · AI necessity</button>
+		<button role="tab" data-tab="visibility">3 · Data visibility</button>
+		<button role="tab" data-tab="failure">4 · Failure handling</button>
+	</nav>
+
+	<main>
+		<!-- Overview -->
+		<section data-panel="overview" class="panel active">
+			<div class="kpis" id="kpis"></div>
+			<div class="grid two">
+				<div class="card">
+					<div class="card-head"><h3>Learning budget <span class="muted" id="budget-caption"></span></h3><span class="label">λ rises as it burns</span></div>
+					<div id="chart-budget" class="chart"></div>
+				</div>
+				<div class="card">
+					<div class="card-head"><h3>Velocity vs atrophy risk</h3><span class="label">points · risk index</span></div>
+					<div id="chart-velocity" class="chart"></div>
+				</div>
+			</div>
+			<div class="grid four" id="question-cards"></div>
+		</section>
+
+		<!-- Tickets -->
+		<section data-panel="tickets" class="panel">
+			<div class="grid tickets-layout">
+				<form class="card" id="ticket-form" autocomplete="off">
+					<h3>New ticket</h3>
+					<p class="note">Title, assignee, files. Lumi infers the rest.</p>
+					<label>Title <input name="title" required placeholder="Rotate refresh tokens on admin sessions"></label>
+					<label>Assign to <input name="assignee" list="engineer-list" required placeholder="Engineer (their name in Lumi)"></label>
+					<datalist id="engineer-list"></datalist>
+					<label>Files <textarea name="files" rows="2" required placeholder="shopcore/auth/jwt_tokens.py"></textarea></label>
+					<label>Summary <textarea name="summary" rows="1" placeholder="Optional"></textarea></label>
+					<div class="row">
+						<label>Deadline <input name="deadline" type="datetime-local"></label>
+						<label class="check"><input name="p0" type="checkbox"> P0 / production</label>
+					</div>
+					<details>
+						<summary>Optional inputs <span class="muted">(blank = inferred)</span></summary>
+						<div class="row">
+							<label>Story points <input name="storyPoints" type="number" min="0.5" step="0.5" placeholder="from size"></label>
+							<label>Concept tags <input name="conceptTags" placeholder="jwt-auth, rbac"></label>
+						</div>
+						<div class="sliders">
+							<div class="slider" data-field="overrides.risk"><span>Risk</span><input type="range" min="0" max="1" step="0.01"><output>inferred</output><button type="button" class="clear">×</button></div>
+							<div class="slider" data-field="overrides.familiarity"><span>Familiarity</span><input type="range" min="0" max="1" step="0.01"><output>git</output><button type="button" class="clear">×</button></div>
+							<div class="slider" data-field="overrides.skill"><span>Skill</span><input type="range" min="0" max="1" step="0.01"><output>track record</output><button type="button" class="clear">×</button></div>
+						</div>
+						<div class="row">
+							<label>Test command <input name="testCommand" placeholder="pytest tests/test_x.py"></label>
+						</div>
+					</details>
+					<div class="form-actions">
+						<button type="submit" class="primary">Create and assign</button>
+						<span class="form-msg" id="form-msg"></span>
+					</div>
+				</form>
+
+				<div class="card preview" id="preview">
+					<span class="label">Lumi will start in</span>
+					<div id="preview-body" class="empty">Fill in title, assignee and a file.</div>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-head">
+					<h3>Ticket board</h3>
+					<div class="seg small" id="status-filter">
+						<button type="button" data-status="" class="on">All</button>
+						<button type="button" data-status="open">Open</button>
+						<button type="button" data-status="in_progress">In progress</button>
+						<button type="button" data-status="merged">Merged</button>
+					</div>
+				</div>
+				<div id="status-ribbon"></div>
+				<div id="ticket-table"></div>
+				<p class="caption"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Hints, failed runs and overrides stay private to the engineer.</p>
+			</div>
+		</section>
+
+		<!-- 1. Skill growth -->
+		<section data-panel="growth" class="panel">
+			<div class="question">
+				<span class="qnum">1</span>
+				<div><div class="eyebrow">01 · Skill growth</div><h2>Growth is read from the work, <span class="dim">never a quiz.</span></h2></div>
+			</div>
+			<div class="card">
+				<div class="card-head"><h3>Mastery per concept</h3><div class="chips" id="engineer-chips"></div></div>
+				<div class="grid growth-layout">
+					<div id="chart-mastery" class="chart tall"></div>
+					<div id="engineer-summary"></div>
+				</div>
+			</div>
+			<div class="card">
+				<div class="card-head"><h3>Team coverage</h3><span class="label">high mastery ≥ <span id="high-threshold"></span></span></div>
+				<div id="heatmap"></div>
+				<div class="chips" id="callouts" style="margin-top:16px"></div>
+			</div>
+			<div class="grid three" id="evidence"></div>
+		</section>
+
+		<!-- 2. AI necessity -->
+		<section data-panel="necessity" class="panel">
+			<div class="question">
+				<span class="qnum">2</span>
+				<div><div class="eyebrow">02 · AI necessity</div><h2>Rules decide the level. <span class="dim">The model works inside it.</span></h2></div>
+			</div>
+			<div class="card"><div id="flow"></div></div>
+			<div class="grid two">
+				<div class="card">
+					<div class="card-head"><h3>Worked decision</h3><span id="example-head"></span></div>
+					<div id="example"></div>
+				</div>
+				<div class="card">
+					<h3>Who did the work</h3>
+					<div id="split"></div>
+				</div>
+			</div>
+			<div class="grid two">
+				<div class="card"><div class="card-head"><h3>Starting level</h3><span class="label">all tickets</span></div><div id="chart-bandmix" class="chart"></div></div>
+				<div class="card"><div class="card-head"><h3>a* at start</h3><span class="label">distribution</span></div><div id="chart-hist" class="chart"></div></div>
+			</div>
+		</section>
+
+		<!-- 3. Data visibility -->
+		<section data-panel="visibility" class="panel">
+			<div class="question">
+				<span class="qnum">3</span>
+				<div><div class="eyebrow">03 · Data visibility</div><h2>Private by design. <span class="dim">No leaderboard.</span></h2></div>
+			</div>
+			<div class="grid three" id="personas"></div>
+			<div class="grid vis-layout">
+				<div class="card"><div class="card-head"><h3>Who sees what</h3><span class="legend-inline" id="matrix-legend"></span></div><div id="matrix"></div></div>
+				<div class="card"><div class="card-head"><h3>Privacy floor</h3><span class="label" id="floor-k"></span></div><div id="floor"></div></div>
+			</div>
+			<div class="card">
+				<details>
+					<summary>Raw manager API for one engineer</summary>
+					<pre id="raw-engineer"></pre>
+				</details>
+			</div>
+		</section>
+
+		<!-- 4. Failure handling -->
+		<section data-panel="failure" class="panel">
+			<div class="question">
+				<span class="qnum">4</span>
+				<div><div class="eyebrow">04 · Failure handling</div><h2>Safe when wrong. <span class="dim">Never blocks shipping.</span></h2></div>
+			</div>
+			<div class="card"><div id="failure-flow"></div></div>
+			<div class="grid three" id="failure-cards"></div>
+		</section>
+	</main>
+
+	<dialog id="settings-dialog">
+		<form method="dialog" id="settings-form">
+			<h3>Sprint settings</h3>
+			<label>Team <input name="team"></label>
+			<label>Sprint name <input name="sprintName"></label>
+			<div class="row">
+				<label>Started <input name="startedAt" type="date"></label>
+				<label>Length (days) <input name="lengthDays" type="number" min="1"></label>
+			</div>
+			<label>Learning budget (hours per sprint) <input name="learningBudgetHours" type="number" min="1"></label>
+			<label>Repository path on this machine <input name="repoPath" placeholder="optional: lets previews read code and git"></label>
+			<div class="form-actions">
+				<button value="cancel" class="ghost">Cancel</button>
+				<button value="save" class="primary">Save</button>
+				<button value="reset" class="danger" title="Delete all live tickets and events">Reset live data</button>
+			</div>
+		</form>
+	</dialog>
+
+	<div class="toast" id="toast" role="status"></div>
+	<script type="module" src="/app.js"></script>
+</body>
+</html>
